@@ -1,6 +1,14 @@
 {
- "updated": "2026-12-07T17:25:46Z",
+ "updated": "2027-01-05T00:00:00Z",
  "posts": [
+  {
+   "id": "2027-01-05-announcement",
+   "file": "2027-01-05-announcement.md",
+   "title": "05/01/27",
+   "date": "2027-01-05T00:00:00Z",
+   "tag": "Announcement",
+   "summary": "A first look at SteamLite 27.1."
+  },
   {
    "id": "2026-12-07-steamlite-26-12-5-is-out-a-floating-playing-pill-and-settlin",
    "file": "2026-12-07-steamlite-26-12-5-is-out-a-floating-playing-pill-and-settlin.md",
