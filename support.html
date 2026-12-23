@@ -3,24 +3,19 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Support - SteamLite</title>
-<meta name="description" content="Get help with SteamLite: fixes for common problems, and how to report a bug or ask for a feature.">
-<meta name="theme-color" content="#1A1D2A">
+<title>Support - Haze</title>
+<meta name="description" content="Get help with Haze: fixes for common problems, and how to report a bug or ask for a feature.">
+<meta name="theme-color" content="#11141a">
 <link rel="icon" href="assets/icon.png">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=28">
+<link rel="stylesheet" href="style.css?v=31">
 </head>
-<body><div class="sky" aria-hidden="true"></div><i class="orb a" aria-hidden="true"></i><i class="orb b" aria-hidden="true"></i>
-<div class="progress" id="progress"></div>
-<header class="nav" id="nav">
-  <a class="brand" href="index.html"><img src="assets/icon.png" alt="" width="30" height="30"><span>SteamLite</span></a>
-  <nav class="links" id="navLinks" aria-label="Main">
-    <a href="index.html#features">Features</a><a href="index.html#screens">Screenshots</a><a href="index.html#download">Download</a><a href="index.html#faq">FAQ</a><a href="changelog.html">Changelog</a><a href="support.html" class="on">Support</a>
-  </nav>
-  <a class="btn go sm" href="index.html#download">Download</a>
-  <button class="burger" id="burger" aria-label="Menu" aria-expanded="false" aria-controls="navLinks"><i></i><i></i><i></i></button>
-</header>
+<body>
+<header class="nav" id="nav"><div class="nav-inner">
+<a class="brand" href="index.html"><img src="assets/icon.png" alt="" width="38" height="38"><span>Haze</span></a>
+<nav class="links" id="navLinks" aria-label="Main"><a href="index.html#features">Features</a><a href="index.html#interface">Interface</a><a href="index.html#roadmap">Roadmap</a><a href="changelog.html">Changelog</a><a href="support.html">Support</a></nav>
+<a class="btn go sm" id="navDl" href="index.html#download">Download</a>
+<button class="burger" id="burger" aria-label="Menu" aria-expanded="false" aria-controls="navLinks"><i></i><i></i><i></i></button>
+</div></header>
 <main class="inner">
   <div class="wrap">
     <span class="chip rise" style="--d:0"><b>Support</b>We read every report</span>
@@ -30,18 +25,18 @@
       <a class="reveal" href="#report" data-type="bug"><h3>Report a bug</h3><p>Something broke or looks wrong.</p></a>
       <a class="reveal" href="#report" data-type="feature"><h3>Request a feature</h3><p>Tell us what you would like to see.</p></a>
       <a class="reveal" href="#fixes"><h3>Quick fixes</h3><p>Answers to the common problems.</p></a>
-      <a class="reveal" href="https://github.com/imnotfisy/SteamLite/issues"><h3>Existing issues</h3><p>See what is already reported.</p></a>
+      <a class="reveal" href="https://github.com/imnotfisy/Haze/issues"><h3>Existing issues</h3><p>See what is already reported.</p></a>
       <a class="reveal" href="https://discord.gg/kBzXWQevw5" rel="noopener"><h3>Ask on Discord</h3><p>Chat with other players and get quick help.</p></a>
     </div>
     <section id="fixes" class="sp-sec">
       <h2 class="reveal">Quick fixes</h2>
       <div class="faq">
         <div class="q reveal"><button aria-expanded="false">My library is empty<i></i></button><div class="a"><div><p>Set <b>Game details</b> to <b>Public</b> in your Steam privacy settings, then press refresh in the library. If it still shows nothing, sign out and sign in with Steam again.</p></div></div></div>
-        <div class="q reveal"><button aria-expanded="false">The Steam sign-in does not finish<i></i></button><div class="a"><div><p>Finish signing in on the Steam page that opened in your browser. If you closed it, press <b>Open the page again</b> in SteamLite. If SteamLite says it could not reach the sign-in server, check your internet connection and try again.</p></div></div></div>
-        <div class="q reveal"><button aria-expanded="false">I need a Steam Web API key<i></i></button><div class="a"><div><p>It is free. Get one from <a href="https://steamcommunity.com/dev/apikey" rel="noopener">Steam's website</a> while signed in to your Steam account, then paste it into SteamLite when it asks. It is saved to your account.</p></div></div></div>
-        <div class="q reveal"><button aria-expanded="false">The update will not install<i></i></button><div class="a"><div><p>Download the installer for the version you want from the <a href="index.html#download">download section</a> and run it over your current SteamLite. Your settings and play time are kept.</p></div></div></div>
-        <div class="q reveal"><button aria-expanded="false">My play time is not counted<i></i></button><div class="a"><div><p>SteamLite counts a game from when it is really running. Closing SteamLite while a game runs stops the counting, so keep it open or leave it in the tray. Games that start through a launcher are followed while anything runs from the game's folder.</p></div></div></div>
-        <div class="q reveal"><button aria-expanded="false">A feature from 10.x is missing<i></i></button><div class="a"><div><p>Messages, the in-game overlay, streaks, the rewards system and cloud backup are not in 26.11. Profiles, a friends drawer, themes and Discord presence are back. If you rely on the rest, <a href="https://github.com/imnotfisy/SteamLite/releases/tag/v10.1.5">10.1.5</a> is still available.</p></div></div></div>
+        <div class="q reveal"><button aria-expanded="false">The Steam sign-in does not finish<i></i></button><div class="a"><div><p>Finish signing in on the Steam page that opened in your browser. If you closed it, press <b>Open the page again</b> in Haze. If Haze says it could not reach the sign-in server, check your internet connection and try again.</p></div></div></div>
+        <div class="q reveal"><button aria-expanded="false">I need a Steam Web API key<i></i></button><div class="a"><div><p>It is free. Get one from <a href="https://steamcommunity.com/dev/apikey" rel="noopener">Steam's website</a> while signed in to your Steam account, then paste it into Haze when it asks. It is saved to your account.</p></div></div></div>
+        <div class="q reveal"><button aria-expanded="false">The update will not install<i></i></button><div class="a"><div><p>Download the installer for the version you want from the <a href="index.html#download">download section</a> and run it over your current Haze. Your settings and play time are kept.</p></div></div></div>
+        <div class="q reveal"><button aria-expanded="false">My play time is not counted<i></i></button><div class="a"><div><p>Haze counts a game from when it is really running. Closing Haze while a game runs stops the counting, so keep it open or leave it in the tray. Games that start through a launcher are followed while anything runs from the game's folder.</p></div></div></div>
+        <div class="q reveal"><button aria-expanded="false">A feature from 10.x is missing<i></i></button><div class="a"><div><p>Messages, the in-game overlay, streaks, the rewards system and cloud backup are not in 26.11. Profiles, a friends drawer, themes and Discord presence are back. If you rely on the rest, <a href="https://github.com/imnotfisy/Haze/releases/tag/v10.1.5">10.1.5</a> is still available.</p></div></div></div>
       </div>
     </section>
     <section id="report" class="sp-sec">
@@ -50,7 +45,7 @@
       <form class="report reveal" id="reportForm">
         <div class="seg" id="kind" role="tablist"><button type="button" class="on" data-k="bug">Bug</button><button type="button" data-k="feature">Feature request</button><button type="button" data-k="question">Question</button></div>
         <label>Short summary<input id="rTitle" required maxlength="100" placeholder="For example: Library is empty after signing in"></label>
-        <div class="two"><label>SteamLite version<input id="rVer" placeholder="For example: 26.11"></label><label>Windows version<input id="rOs" placeholder="For example: Windows 11"></label></div>
+        <div class="two"><label>Haze version<input id="rVer" placeholder="For example: 26.11"></label><label>Windows version<input id="rOs" placeholder="For example: Windows 11"></label></div>
         <label>What happened?<textarea id="rBody" rows="6" required placeholder="What did you do, what did you expect, and what happened instead?"></textarea></label>
         <button class="btn go big" type="submit">Continue on GitHub</button>
       </form>
@@ -59,13 +54,13 @@
 </main>
 <footer>
   <div class="wrap foot">
-    <a class="brand" href="index.html"><img src="assets/icon.png" alt="" width="26" height="26"><span>SteamLite</span></a>
-    <div class="links"><a href="index.html">Home</a><a href="changelog.html">Changelog</a><a href="https://discord.gg/kBzXWQevw5" rel="noopener">Discord</a><a href="https://github.com/imnotfisy/SteamLite">GitHub</a><a href="https://github.com/imnotfisy/SteamLite/releases">Releases</a></div>
-    <p>SteamLite is free and open source (MIT). Not affiliated with Valve Corporation. Steam and the Steam logo are trademarks of Valve.</p>
+    <a class="brand" href="index.html"><img src="assets/icon.png" alt="" width="26" height="26"><span>Haze</span></a>
+    <div class="links"><a href="index.html">Home</a><a href="changelog.html">Changelog</a><a href="https://discord.gg/kBzXWQevw5" rel="noopener">Discord</a><a href="https://github.com/imnotfisy/Haze">GitHub</a><a href="https://github.com/imnotfisy/Haze/releases">Releases</a></div>
+    <p>Haze is a lightweight Windows game library. Not affiliated with Valve Corporation. Steam and the Steam logo are trademarks of Valve.</p>
   </div>
 </footer>
-<script src="main.js?v=28"></script>
-<script src="account.js?v=28"></script>
+<script src="main.js?v=31"></script>
+<script src="account.js?v=31"></script>
 <script src="support.js?v=26"></script>
 </body>
 </html>

@@ -21,7 +21,7 @@
     if (base) return base;
     if (override && /^https?:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(override)) return (base = override);
     let u = DEFAULT_BASE;
-    try { const d = await (await fetch('https://raw.githubusercontent.com/imnotfisy/SteamLite/main/online.json?t=' + Math.floor(Date.now() / 600000))).json(); const x = String((d && d.url) || '').replace(/\/+$/, ''); if (/^https:\/\/[\w.-]+(:\d+)?$/.test(x)) u = x; } catch (e) { }
+    try { const d = await (await fetch('https://raw.githubusercontent.com/imnotfisy/Haze/main/online.json?t=' + Math.floor(Date.now() / 600000))).json(); const x = String((d && d.url) || '').replace(/\/+$/, ''); if (/^https:\/\/[\w.-]+(:\d+)?$/.test(x)) u = x; } catch (e) { }
     return (base = u);
   }
   async function call(method, path, body, token) {
@@ -76,7 +76,7 @@
   window.slAccount = api;
 
   // ---- the button in the top bar ----
-  const nav = $('#nav'); if (!nav) return;
+  const nav = $('.nav-inner') || $('#nav'); if (!nav) return;
   const box = document.createElement('div'); box.className = 'acct'; box.hidden = true;
   const dl = $('.btn.go.sm', nav) || $('#navDl'); nav.insertBefore(box, dl);
   function render() {

@@ -31,7 +31,7 @@ function card(r, i) {
   try {
     const all = [];
     for (let page = 1; page <= 3; page++) {
-      const rs = await (await fetch('https://api.github.com/repos/imnotfisy/SteamLite/releases?per_page=100&page=' + page)).json();
+      const rs = await (await fetch('https://api.github.com/repos/imnotfisy/Haze/releases?per_page=100&page=' + page)).json();
       if (!Array.isArray(rs) || !rs.length) break; all.push(...rs); if (rs.length < 100) break;
     }
     const rels = all.filter((r) => !r.draft);
@@ -42,7 +42,7 @@ function card(r, i) {
     loadEl.remove();
     tl.querySelectorAll('.reveal').forEach((el) => { const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); io.disconnect(); } }), { threshold: 0.05 }); io.observe(el); });
   } catch (e) {
-    loadEl.innerHTML = 'Could not load earlier releases. <a href="https://github.com/imnotfisy/SteamLite/releases">Open them on GitHub</a>.';
+    loadEl.innerHTML = 'Could not load earlier releases. <a href="https://github.com/imnotfisy/Haze/releases">Open them on GitHub</a>.';
   }
 })();
 

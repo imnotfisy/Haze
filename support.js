@@ -8,7 +8,7 @@ document.querySelectorAll('.paths a[data-type]').forEach((a) => a.addEventListen
 document.getElementById('reportForm').addEventListener('submit', (e) => {
   e.preventDefault();
   const v = (id) => document.getElementById(id).value.trim();
-  const body = '**What happened**\n' + v('rBody') + '\n\n**SteamLite version:** ' + (v('rVer') || 'not given') + '\n**Windows:** ' + (v('rOs') || 'not given') + '\n\n_Sent from the SteamLite website support page._';
-  const url = 'https://github.com/imnotfisy/SteamLite/issues/new?title=' + encodeURIComponent(K[kind][0] + v('rTitle')) + '&labels=' + encodeURIComponent(K[kind][1]) + '&body=' + encodeURIComponent(body);
+  const body = '**What happened**\n' + v('rBody') + '\n\n**Haze version:** ' + (v('rVer') || 'not given') + '\n**Windows:** ' + (v('rOs') || 'not given') + '\n\n_Sent from the Haze website support page._';
+  const url = 'https://github.com/imnotfisy/Haze/issues/new?title=' + encodeURIComponent(K[kind][0] + v('rTitle')) + '&labels=' + encodeURIComponent(K[kind][1]) + '&body=' + encodeURIComponent(body);
   window.open(url, '_blank', 'noopener');
 });
