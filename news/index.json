@@ -1,6 +1,15 @@
 {
-  "updated": "2026-12-22T20:16:43Z",
+  "updated": "2026-12-23T07:57:19Z",
   "posts": [
+    {
+      "id": "2026-12-23-a-new-licence",
+      "file": "2026-12-23-a-new-licence.md",
+      "title": "A new licence",
+      "date": "2026-12-23T07:57:19Z",
+      "tag": "Announcement",
+      "summary": "SteamLite will be getting a licence change with the release of 27.1 (05/01/27).",
+      "cover": "https://raw.githubusercontent.com/Steamlite/SteamLite/main/news/assets/2026-12-23-a-new-licence.png"
+    },
     {
       "id": "2026-12-22-everything-needs-changing-someday",
       "file": "2026-12-22-everything-needs-changing-someday.md",

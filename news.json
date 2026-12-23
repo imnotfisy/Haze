@@ -11,6 +11,11 @@
   },
   "news": [
     {
+      "title": "A new licence",
+      "date": "December 23, 2026",
+      "content": "SteamLite will be getting a licence change with the release of 27.1 (05/01/27). You'll still be able to view the source, download it, and make SteamLite your own. The proposed SteamLite Personal Use Licence would let you edit, build and run your own copies locally for personal use. What will change? - Personal modifications are welcome. Change the interface, tweak features or experiment with your own builds on your PC. - Redistribution will require permission. Publishing or sharing SteamLite's source or modified builds outside the permissions granted by the licence will require written permission from the rights holder. - Selling or rebranding copies will require permission. SteamLite's name and branding remain subject to their applicable rights. What about existing versions? Versions already released under MIT remain available under MIT's terms. The proposed licence would apply to future SteamLite code where the project has the rights to change the terms. Third-party components retain their own licences. We'll share the final licence and its effective version before it takes effect. SteamLite 27.1 is still in development. Thanks for being part of SteamLite."
+    },
+    {
       "title": "SteamLite 26.12.5 is out - a floating Playing pill and settling snow",
       "date": "December 7, 2026",
       "content": "SteamLite 26.12.5 is out. It gives the game that is running a floating pill, and makes the Christmas snow settle. A floating Playing pill When a game is starting or running, a small pill floats at the bottom of the window. It shows a green dot, Playing (or Starting) and the name of the game, over a soft blur of the game's art, and pressing it opens the game's page. It used to be a card at the bottom of the sidebar; now it sits over the page and the sidebar stays clean. Snow that settles In the Christmas theme the snow no longer just falls away. It lands along the bottom of the window and builds a soft, uneven drift. The drift stays a few pixels high, so it never covers anything you click, and it starts fresh each time SteamLite starts. The full list is in the changelog.",
