@@ -1,0 +1,30 @@
+'use strict';
+const assert = require('node:assert/strict');
+const {createStorefront, activeFree, epicGame} = require('../core/storefront');
+const now = Date.now();
+const promo = (start, end, percent=0) => ({promotions:{promotionalOffers:[{promotionalOffers:[{startDate:new Date(start).toISOString(),endDate:new Date(end).toISOString(),discountSetting:{discountPercentage:percent}}]}]}});
+assert.equal(activeFree(promo(now-1000,now+1000),now),true);
+assert.equal(activeFree(promo(now+1000,now+2000),now),false);
+assert.equal(activeFree(promo(now-1000,now),now),false);
+assert.equal(activeFree(promo(now-1000,now+1000,50),now),false);
+assert.equal(epicGame({id:'1',title:'Test',productSlug:'test',price:{totalPrice:{originalPrice:1000,discountPrice:500}}}).discount,50);
+(async () => {
+  const calls=[];
+  const api=createStorefront(async url => {
+    calls.push(url);
+    if(url.includes('featuredcategories')) return {specials:{items:[{id:1,name:'Sale',discount_percent:25},{id:2,name:'Full',discount_percent:0}]}};
+    if(url.includes('storesearch')) return {items:[{id:1,name:'Game'}]};
+    if(url.includes('freeGamesPromotions')) return {data:{Catalog:{searchStore:{elements:[{id:'3',title:'Free',productSlug:'free',...promo(now-1000,now+100000)}]}}}};
+    throw Error('offline');
+  });
+  assert.equal((await api.load('steam')).deals.length,1);
+  assert.equal((await api.load('steam')).deals.length,1);
+  assert.equal(calls.length,1);
+  assert.equal((await api.load('steam','Game')).results[0].name,'Game');
+  const epic=await api.load('epic');
+  assert.equal(epic.free[0].name,'Free');
+  assert.equal(epic.dealsUnavailable,true);
+  assert.equal((await api.load('ea','test')).externalOnly,true);
+  await assert.rejects(api.load('invalid'));
+  console.log('Storefront tests passed');
+})().catch(e=>{console.error(e);process.exitCode=1;});

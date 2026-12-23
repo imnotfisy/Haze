@@ -1,0 +1,8 @@
+{
+  "name": "steamlite-core",
+  "version": "27.1.0",
+  "private": true,
+  "main": "boot.js",
+  "description": "Haze",
+  "channel": "beta"
+}

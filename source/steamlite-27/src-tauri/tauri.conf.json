@@ -1,0 +1,44 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Haze",
+  "version": "27.1.0",
+  "identifier": "com.steamlite.app",
+  "build": {
+    "frontendDist": "../ui",
+    "beforeBuildCommand": "node tools/stage-runtime.js"
+  },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [],
+    "security": {
+      "csp": null
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": [
+      "nsis"
+    ],
+    "icon": [
+      "icons/icon.ico"
+    ],
+    "publisher": "Haze",
+    "shortDescription": "A lightweight game launcher",
+    "resources": {
+      "../core/": "core/",
+      "bin/node.exe": "node.exe",
+      "bin/SteamLite.exe": "SteamLite.exe"
+    },
+    "windows": {
+      "nsis": {
+        "installMode": "currentUser",
+        "displayLanguageSelector": false,
+        "installerIcon": "icons/icon.ico",
+        "sidebarImage": "installer/sidebar.bmp",
+        "headerImage": "installer/header.bmp",
+        "installerHooks": "installer/hooks.nsh"
+      }
+    }
+  },
+  "mainBinaryName": "Haze"
+}
