@@ -1,6 +1,15 @@
 {
-  "updated": "2026-12-23T07:57:19Z",
+  "updated": "2026-12-23T17:43:38Z",
   "posts": [
+    {
+      "summary": "A quick look at reduced memory footprint while minimized.",
+      "date": "2026-12-23T17:43:38Z",
+      "file": "2026-12-23-putting-the-lite-in-steamlite.md",
+      "title": "Putting the \"Lite\" in Steamlite",
+      "cover": "https://raw.githubusercontent.com/Steamlite/SteamLite/main/news/assets/2026-12-23-putting-the-lite-in-steamlite.png",
+      "tag": "Announcement",
+      "id": "2026-12-23-putting-the-lite-in-steamlite"
+    },
     {
       "id": "2026-12-23-a-new-licence",
       "file": "2026-12-23-a-new-licence.md",
