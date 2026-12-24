@@ -36,6 +36,14 @@ export function ago(ms) {
 export function bytes(n) { if (!n) return ''; const u = ['B', 'KB', 'MB', 'GB', 'TB']; let i = 0; while (n >= 1024 && i < 4) { n /= 1024; i++; } return (n >= 10 || i === 0 ? Math.round(n) : n.toFixed(1)) + ' ' + u[i]; }
 export function date(sec) { return new Date(sec * 1000).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }); }
 
+export function updateVersion(value) {
+  const version = String(value || '');
+  const suffix = /[.-]beta(?:[.-]?(\d+))?$/i.exec(version);
+  const number = version.slice(0, suffix?.index).replace(/^(\d+\.\d+)\.0$/, '$1');
+  const channel = suffix ? 'Beta' + (suffix[1] ? ' ' + suffix[1] : '') : '';
+  return { number, channel, label: [number, channel].filter(Boolean).join(' ') };
+}
+
 // release notes: a small safe subset of Markdown (paragraphs, bullets, headings, bold, italics, code, links, https pictures) turned into blocks the page can show
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const inl = (s) => esc(s)
@@ -48,13 +56,31 @@ export function notesBlocks(src) {
   for (const raw of String(src || '').replace(/\r/g, '').split('\n')) {
     const l = raw.trim().replace(/^>\s?/, '').trim();
     if (!l || /^-{3,}$/.test(l) || l[0] === '<') continue;                         // blank lines, rules and html lines are skipped
-    const img = /^!\[([^\]]*)\]\((https:\/\/[^)\s]+)\)$/.exec(l), h = /^#{1,4}\s+(.*)/.exec(l), li = /^[-*]\s+(.*)/.exec(l);
+    const img = /^!\[([^\]]*)\]\((https:\/\/[^)\s]+)\)$/.exec(l), h = /^(#{1,4})\s+(.*)/.exec(l), li = /^[-*]\s+(.*)/.exec(l);
     if (img) out.push({ t: 'img', alt: img[1], src: img[2] });
-    else if (h) out.push({ t: 'h', html: inl(h[1]) });
+    else if (h) out.push({ t: 'h', level: h[1].length, html: inl(h[2]) });
     else if (li) out.push({ t: 'li', html: inl(li[1]) });
     else out.push({ t: 'p', html: inl(l) });
   }
   return out;
+}
+
+// Only group repeated top-level headings. Short, unsectioned releases stay readable as-is.
+export function releaseSections(notes) {
+  const blocks = notesBlocks(notes);
+  const headings = blocks.filter(b => b.t === 'h');
+  const level = Math.min(...headings.map(h => h.level));
+  if (headings.filter(h => h.level === level).length < 2) return { intro: blocks, sections: [] };
+  const intro = [], sections = [];
+  let body = intro;
+  for (const block of blocks) {
+    if (block.level === level) {
+      body = [];
+      // Heading text lives inside a disclosure button, so it can't contain another link.
+      sections.push({ title: block.html.replace(/<\/?a\b[^>]*>/g, ''), body });
+    } else body.push(block);
+  }
+  return { intro, sections };
 }
 
 // Themes that are only open for a while. The GTA 6 theme can be picked from NOV 15 to NOV 27 (2026, local time; it ends early, and the window warns on every launch); after that it is listed but locked.

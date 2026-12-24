@@ -1,6 +1,6 @@
 <script>
   import { onMount, tick } from 'svelte';
-  import { S, api, toast, loadLibrary, applySettings, go, remember } from '../lib/state.svelte.js';
+  import { S, api, toast, loadLibrary, applySettings, go, remember, showUpdate } from '../lib/state.svelte.js';
   import Toggle from '../parts/Toggle.svelte';
   import Seg from '../parts/Seg.svelte';
   import EpicSteps from '../parts/EpicSteps.svelte';
@@ -121,7 +121,22 @@
     finally { saving = false; }
   }
   async function reload() { S.games = []; await loadLibrary(); }
-  async function check() { checking = true; const r = await api('update:check'); checking = false; if (!r.ok) toast(r.error, 'bad'); else if (r.available) { S.update = { version: r.version, notes: r.notes }; S.updateHidden = false; } else toast('You are on the latest version.'); }
+  async function check() {
+    if (checking) return;
+    if (S.updateState === 'downloading' || S.updateState === 'opening') { S.updateHidden = false; return; }
+    checking = true;
+    try {
+      const r = await api('update:check');
+      if (!r.ok) toast(r.error || 'Could not check for updates.', 'bad');
+      else if (r.available) showUpdate(r);
+      else {
+        S.update = null;
+        S.updateState = '';
+        toast('You are on the latest version.');
+      }
+    } catch { toast('Could not check for updates.', 'bad'); }
+    finally { checking = false; }
+  }
   // the core copies it with Windows' own clip.exe, so the window never asks for clipboard permission
   async function copyDiag() { const ok = await api('app:copyDiagnostics'); toast(ok ? 'Copied. Paste it into your bug report.' : 'Could not copy. Try again.', ok ? undefined : 'bad'); }
   async function clearCache() { const r = await api('app:clearCache'); toast(r.files ? 'Cleared ' + r.files + ' saved Steam files. They load again when needed.' : 'Nothing saved to clear.'); }
@@ -245,7 +260,7 @@
         {:else}<button class="btn" onclick={() => (stableAsk = true)}><Icon name="back" size={17} />Go back to stable</button>{/if}</div>
     {/if}
     <div class="notice"><Icon name="news" size={20} /><div><b>Haze 26.11 is out as the stable version.</b><div class="muted">If you are on the Beta channel you can stay there. Beta gets new features first, so you can test them before the stable release gets them. Switch to Stable any time if you would rather have only finished updates.</div></div></div>
-    <div class="row opt"><div class="grow"><b>Version <Ver v={S.version} /></b><div class="muted">Versions are the year and month, like 26.11.{isBeta ? ' This is a beta build.' : ''}</div></div><button class="btn" disabled={checking} onclick={check}><Icon name="refresh" size={17} />{checking ? 'Checking...' : 'Check now'}</button></div>
+    <div class="row opt"><div class="grow"><b>Version <Ver v={S.version} /></b><div class="muted">Versions are the year and month, like 26.11.{isBeta ? ' This is a beta build.' : ''}</div></div><button class="btn" aria-disabled={checking} onclick={check}><Icon name="refresh" size={17} />{checking ? 'Checking...' : 'Check now'}</button></div>
   </div>
     </section>
     {/if}

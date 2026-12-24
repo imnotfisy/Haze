@@ -17,6 +17,7 @@
   import Splash from './parts/Splash.svelte';
   import Toasts from './parts/Toasts.svelte';
   import AddAccount from './parts/AddAccount.svelte';
+  import SteamSwitch from './parts/SteamSwitch.svelte';
   import ConfirmClose from './parts/ConfirmClose.svelte';
   import EpicPrompt from './parts/EpicPrompt.svelte';
   import EpicInstall from './parts/EpicInstall.svelte';
@@ -130,6 +131,7 @@
 {#if S.activityOpen && S.signedIn}{#key S.steamId}<ActivityCenter />{/key}{/if}
 {#if S.sessionRecap && S.signedIn}<SessionRecap />{/if}
 {#if S.addAccount && S.signedIn}<AddAccount />{/if}
+{#if S.steamSwitch}<SteamSwitch />{/if}
 {#if S.update && !S.updateHidden && S.signedIn && !S.migrate}<UpdateDialog />{/if}
 {#if S.confirmClose}<ConfirmClose />{/if}
 {#if S.epicInstall}<EpicInstall />{/if}

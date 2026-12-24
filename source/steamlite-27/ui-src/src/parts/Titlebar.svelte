@@ -2,7 +2,7 @@
 
   import { fly } from '../lib/motion.js';
   import { expoOut } from 'svelte/easing';
-  import { S, A, go, refreshAccounts, switchAccount, signOutAll } from '../lib/state.svelte.js';
+  import { S, A, go, refreshAccounts, switchAccount, signOutAll, accountChoices, requestSteamSwitch } from '../lib/state.svelte.js';
   import { escape } from '../lib/actions.js';
   import Icon from './Icon.svelte';
   import Navigation from './Navigation.svelte';
@@ -14,10 +14,11 @@
   const navItems = $derived([...sidebarOrder([['home','Home','home'],['library','Library','library'],['activity','Activity','pulse'],['news','News','news'],['downloads','Downloads','download'],['store','Store','ext']].filter(x => !hiddenSidebar(x[0]))), ['settings','Settings','cog']]);
   $effect(() => { if (searchOpen || S.activityOpen || S.friendsOpen) open = false; });
   $effect(() => { S.view; open = false; });
-  const me = $derived(A.profiles.find((p) => p.steamId === A.activeId) || A.profiles[0]);
+  const me = $derived(A.profiles.find((p) => p.steamId === (A.steamActiveId || A.activeId)) || A.profiles[0]);
   const initial = (n) => ((n || '?').trim()[0] || '?').toUpperCase();
   const toggle = () => { open = !open; if (open) refreshAccounts(); };
-  const pick = async (id) => { open = false; if (id !== A.activeId) await switchAccount(id); };
+  const choices = $derived(accountChoices());
+  const pick = (p) => { open = false; if (p.saved) requestSteamSwitch(p); else switchAccount(p.steamId); };
   const goto = (v) => { open = false; go(v); };
   const out = async () => { open = false; await signOutAll(); };
 </script>
@@ -47,11 +48,11 @@
   <div class="scrim" role="presentation" onclick={() => (open = false)} use:escape={() => (open = false)}></div>
   <div class="menu" role="menu" transition:fly={{ y: -14, duration: 380, easing: expoOut }}>
     <div class="hd">Accounts</div>
-    {#each A.profiles as p, i (p.steamId)}
-      <button class="acc" class:cur={p.steamId === A.activeId} role="menuitem" style="--i:{i}" onclick={() => pick(p.steamId)}>
+    {#each choices as p, i (p.steamId)}
+      <button class="acc" class:cur={p.steamId === (A.steamActiveId || A.activeId)} role="menuitem" style="--i:{i}" onclick={() => pick(p)}>
         <span class="av">{#if p.avatar}<img src={p.avatar} alt="" draggable="false" />{:else}<b>{initial(p.name)}</b>{/if}</span>
-        <span class="nm ellipsis">{p.name || p.steamId}<small>{p.steamId === A.activeId ? 'Signed in' : 'Switch to this account'}</small></span>
-        {#if p.steamId === A.activeId}<span class="ck"><Icon name="check" size={16} stroke={3} /></span>{/if}
+        <span class="nm ellipsis">{p.name || p.steamId}<small>{p.steamId === A.steamActiveId ? 'Active in Steam' : p.saved ? 'Switch in Steam' : 'Haze profile only'}</small></span>
+        {#if p.steamId === (A.steamActiveId || A.activeId)}<span class="ck"><Icon name="check" size={16} stroke={3} /></span>{/if}
       </button>
     {/each}
     <div class="sep"></div>

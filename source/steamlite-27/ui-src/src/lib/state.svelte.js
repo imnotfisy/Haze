@@ -3,16 +3,16 @@ import { finishMotion } from './motion.js';
 import { tick, untrack } from 'svelte';
 import { sfx, configureSound } from './sound.js';
 export const S = $state({
-  tour: false, ready: false, version: '', signedIn: false, migrate: false, addAccount: false, steamId: '', settings: {},
+  steamSwitch: null, tour: false, ready: false, version: '', signedIn: false, migrate: false, addAccount: false, steamId: '', settings: {},
   librarySession: {}, collectionRequest: 0,
   view: 'home', gameId: null, back: null, backScroll: null,
   storeProvider: 'steam', storeQuery: '', storeMatches: [], storeBusy: false, storeFailed: false,
   epic: null, launchers: null, epicPrompt: false, epicInstall: '', games: [], favorites: [], hidden: [], collections: {}, offline: false, libLoading: false, libError: '', whatsNew: null, focusSearch: false,
   originalProgress: null,
   running: null,            // { id, name, since, starting }
-  update: null, updateHidden: false,             // { version, notes }
-  updateState: '',          // '', 'downloading', 'ready'
-  updatePct: 0,
+  buildVersion: '', update: null, updateHidden: false,
+  updateState: '',          // '', 'downloading', 'ready', 'opening', 'error'
+  updatePct: 0, updateError: '',
   toasts: [], confirmClose: false, activityOpen: false, activityTab: 'notifications', weeklyOwner: '', activity: [], sessionRecap: null,
   dlSpeed: [],              // the combined download speed now and then (bytes a second), for the graph on the Downloads page
   calmView: '',              // the page you came back to with Back: it is simply there, with none of the entrance animations a new page gets
@@ -26,6 +26,43 @@ export const S = $state({
 
 const call = (...a) => window.sl.call(...a);
 export const api = call;
+
+// The download can outlive the dialog. Keep the same progress and retry action
+// when switching between the dialog and the compact bar.
+export function showUpdate(offer) {
+  const sameInstaller = S.updateState === 'ready' && S.update &&
+    (S.update.buildVersion || S.update.version) === (offer.buildVersion || offer.version);
+  if (!sameInstaller && S.updateState !== 'downloading' && S.updateState !== 'opening') {
+    S.update = offer;
+    S.updateError = '';
+    S.updateState = '';
+    S.updatePct = 0;
+  }
+  S.updateHidden = false;
+}
+
+export async function installUpdate() {
+  if (!S.update || S.updateState === 'downloading' || S.updateState === 'opening') return;
+  S.updateError = '';
+  if (S.updateState !== 'ready') {
+    S.updateState = 'downloading';
+    S.updatePct = 0;
+    try {
+      const result = await call('update:install');
+      if (!result?.ok) throw new Error(result?.error || 'The download failed. Please try again.');
+    } catch (error) {
+      S.updateError = error?.message || 'Could not download the update. Check your connection and try again.';
+      S.updateState = 'error';
+      return;
+    }
+  }
+  S.updateState = 'opening';
+  try {
+    if (await call('update:restart')) return;
+  } catch { /* Keep the downloaded installer available for another attempt. */ }
+  S.updateState = 'ready';
+  S.updateError = 'The installer couldn’t open. Try opening it again.';
+}
 
 let tid = 0;
 // a message in the corner. With an action ({ label, fn }) it stays a little longer and shows a button, like Undo.
@@ -225,6 +262,7 @@ export async function init() {
   window.sl.on('session:recap', (item) => { if (item.steamId && item.steamId !== S.steamId) return; S.sessionRecap = item; });
 
   const b = await call('app:boot');
+  S.buildVersion = b.buildVersion || b.version;
   S.testMode = !!b.testMode; S.version = b.version; S.whatsNew = b.justUpdated || null; S.signedIn = b.signedIn; S.migrate = !!b.needsSteamLogin; S.steamId = b.steamId; S.settings = b.settings; S.running = b.running; S.ui = b.ui || {}; S.tour = /^27\.1(?:\.|$)/.test(S.version) && S.ui.welcome !== '27.1' && S.settings.whatsNew !== false;
   if (S.tour) S.whatsNew = null;
   S.ready = true; applySettings();
@@ -250,14 +288,14 @@ export async function init() {
   call('originals:status').then((p) => { S.originalProgress = p; }).catch(() => {});
   window.sl.on('library:types', () => { if (S.settings.smartLibrary) loadLibrary(); });         // Steam's store has said what some apps are: the Smart library list is updated
   window.sl.on('app:showUpdate', () => { S.updateHidden = false; });
-  window.sl.on('update:available', (u) => { S.update = u; S.updateHidden = false; });
-  window.sl.on('update:progress', (p) => { S.updatePct = p.percent; });
+  window.sl.on('update:available', showUpdate);
+  window.sl.on('update:progress', (p) => { S.updatePct = Math.min(100, Math.max(0, Math.round(p.percent) || 0)); });
   // Epic Games: its state, and the one-time question about adding it
   window.sl.call('epic:status').then((e) => { S.epic = e; if (e && e.supported && !e.asked && b.signedIn && !b.needsSteamLogin) setTimeout(() => { if (S.epic && !S.epic.asked) S.epicPrompt = true; }, 2500); }).catch(() => { });
   window.sl.on('epic:update', (e) => { const sig = (x) => x ? [x.enabled, x.installed, x.owned, x.signedIn].join() : ''; const was = sig(S.epic); S.epic = e; if (was !== sig(e)) loadLibrary(); });
   window.sl.call('launchers:status').then((l) => { S.launchers = l; }).catch(() => { });       // Riot Games, Battle.net and Xbox
   window.sl.on('epic:failed', (e) => toast('Could not install ' + e.name + ': ' + e.error, 'bad'));
-  window.sl.on('update:ready', () => { S.updateState = 'ready'; });
+  window.sl.on('update:ready', () => { if (S.updateState === 'downloading') S.updatePct = 100; });
   // The main view catches up on focus if a change arrived in the background.
   window.sl.on('downloads:update', (l) => {
     if (document.hidden || !document.hasFocus()) return;
@@ -271,12 +309,16 @@ export async function init() {
 }
 
 // ---- accounts (the picture in the title bar opens a menu with these) ----
-export const A = $state({ profiles: [], activeId: null });
+export const A = $state({ profiles: [], activeId: null, local: [], steamActiveId: null });
+export function accountChoices() {
+  const linked = A.profiles.map(p => ({ ...p, saved: A.local.some(s => s.steamId === p.steamId), linked: true }));
+  return [...linked, ...A.local.filter(s => !linked.some(p => p.steamId === s.steamId)).map(s => ({ ...s, saved: true, linked: false }))];
+}
 let accountRefresh = null;
 export function refreshAccounts() {
   if (accountRefresh) return accountRefresh;
   accountRefresh = (async () => {
-    try { const r = await call('account:list'); if (r?.profiles) { A.profiles = r.profiles; A.activeId = r.activeId; } }
+    try { const [r, local] = await Promise.all([call('account:list'), call('steam:savedAccounts').catch(() => null)]); if (r?.profiles) { A.profiles = r.profiles; A.activeId = r.activeId; } if (local) { A.local = local.accounts || []; A.steamActiveId = local.activeId; } }
     catch (e) { }
   })().finally(() => { accountRefresh = null; });
   return accountRefresh;
@@ -286,4 +328,5 @@ export async function switchAccount(id) {
   S.steamId = id; S.back = S.backScroll = null; S.librarySession = {}; S.games = []; S.favorites = []; S.hidden = []; S.collections = {}; S.view = 'home'; S.gameId = null;
   await refreshAccounts(); loadLibrary(); loadLook(); toast('Switched account.'); return true;
 }
+export function requestSteamSwitch(p) { S.steamSwitch = { id: p.steamId, name: p.name || p.steamId, linked: p.linked !== false }; }
 export async function signOutAll() { await call('account:signOut'); libraryRequest++; S.signedIn = false; S.steamId = ''; S.migrate = false; S.librarySession = {}; S.games = []; S.hidden = []; S.collections = {}; S.favorites = []; S.progress = {}; A.profiles = []; A.activeId = null; }

@@ -1,6 +1,6 @@
 <script>
   import { onMount, onDestroy } from 'svelte';
-  import { S, A, api, toast, go, refreshAccounts, switchAccount, signOutAll, applySettings, loadLibrary } from '../lib/state.svelte.js';
+  import { S, A, api, toast, go, refreshAccounts, switchAccount, signOutAll, accountChoices, requestSteamSwitch, applySettings, loadLibrary } from '../lib/state.svelte.js';
   import Toggle from '../parts/Toggle.svelte';
   import Icon from '../parts/Icon.svelte';
 
@@ -29,7 +29,8 @@
   const sections = [['Steam accounts','users'],['Profile and privacy','eye'],['Linked services','ext'],['Your data','folder']];
 
   // ---- Steam accounts
-  async function sw(id) { await switchAccount(id); toast('Switched account.'); refreshAccounts(); }
+  const choices = $derived(accountChoices());
+  function sw(p) { if (p.saved) requestSteamSwitch(p); else switchAccount(p.steamId); }
   async function rm(id) { await api('account:remove', id); refreshAccounts(); }
   async function out() { confirmOut = false; await signOutAll(); }
 
@@ -102,10 +103,14 @@
     {#if section==='Steam accounts'}
   <div class="sech rise" style="--i:2"><h2>Steam accounts</h2></div>
   <div class="card list rise accounts" style="--i:3">
-    {#each A.profiles as a (a.steamId)}
-      <div class="row acc" class:selected={a.steamId===A.activeId}><div class="av">{#if a.avatar}<img src={a.avatar} alt="" />{:else}<span>{(a.name || '?')[0].toUpperCase()}</span>{/if}</div>
+    {#each choices as a (a.steamId)}
+      <div class="row acc" class:selected={a.steamId===A.steamActiveId || (!A.steamActiveId && a.steamId===A.activeId)}><div class="av">{#if a.avatar}<img src={a.avatar} alt="" />{:else}<span>{(a.name || '?')[0].toUpperCase()}</span>{/if}</div>
         <div class="grow"><b>{a.name}</b><div class="faint">{a.steamId}</div></div>
-        {#if a.steamId === A.activeId}<span class="signed"><Icon name="check" size={14} stroke={3} />In use</span>{:else}<button class="btn sm" onclick={() => sw(a.steamId)}>Switch</button><button class="btn sm danger" onclick={() => rm(a.steamId)}>Remove</button>{/if}</div>
+        {#if a.steamId === A.steamActiveId}<span class="signed"><Icon name="check" size={14} stroke={3} />Active in Steam</span>
+        {:else if a.saved}<button class="btn sm" onclick={() => sw(a)}>Switch in Steam</button>
+        {:else if a.steamId === A.activeId}<span class="signed">Haze profile</span>
+        {:else}<button class="btn sm" onclick={() => sw(a)}>Use in Haze</button>{/if}
+        {#if a.linked && a.steamId !== A.activeId}<button class="btn sm danger" onclick={() => rm(a.steamId)}>Remove</button>{/if}</div>
     {/each}
     <div class="row"><button class="btn" onclick={() => (S.addAccount = true)}><Icon name="plus" size={17} />Add a Steam account</button><div class="grow"></div><button class="btn danger" onclick={() => (confirmOut = true)}><Icon name="logout" size={17} />Sign out of all accounts</button></div>
   </div>

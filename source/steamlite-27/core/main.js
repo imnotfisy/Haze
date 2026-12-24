@@ -92,10 +92,12 @@ play.setEmit((ch, d) => {
 // ---- start ----
 // After an update the window shows what changed. The version that last ran is remembered; it is only reported once, and only for an update (not a downgrade).
 function whatChanged() {
-  const now = VERSION + (BETA ? '-beta' : ''), prev = store.get('lastVersion', '');
+  // Beta 1 saved an extra "-beta" after the numbered build.
+  const now = VERSION, prev = String(store.get('lastVersion', '')).replace(/(-beta(?:\.\d+)?)-beta$/i, '$1');
   store.set('lastVersion', now);
   if (!prev || prev === now || !prefs().whatsNew || update.compare(now, prev) <= 0) return null;
-  return { from: display(prev), to: display(now), tag: 'v' + now };
+  const label = v => display(v).replace(/\.beta$/, ' Beta') + (v.match(/-beta\.(\d+)$/i) ? ' ' + v.split('.').pop() : '');
+  return { from: label(prev), to: label(now), tag: 'v' + now };
 }
 // what to paste into a bug report: nothing personal (no Steam ID, name, folder or game list)
 async function diagnosticsText() {
@@ -201,7 +203,7 @@ on('app:copyDiagnostics', async () => copyText(await diagnosticsText()));
 on('app:boot', async () => ({
   justUpdated: whatChanged(),
   testMode: process.env.SL_TEST27 === '1',
-  version: display(VERSION), signedIn: steam.signedIn(), needsSteamLogin: steam.signedIn() && !store.get('steamLoginMigrated'), steamId: steam.current().steamId,
+  version: display(VERSION), buildVersion: VERSION, signedIn: steam.signedIn(), needsSteamLogin: steam.signedIn() && !store.get('steamLoginMigrated'), steamId: steam.current().steamId,
   settings: { ...prefs(), channel: channel(), betaBuild: BETA && process.platform === 'win32', releaseAvailable: true, autoUpdate: store.get('autoUpdate', true), startWithWindows: !!store.get('startWithWindows', false), lowMemory: !!store.get('lowMemory', false) },
   running: play.running(),
   ui: store.get('ui', {}),
@@ -270,6 +272,12 @@ on('account:steamLoginCancel', () => account.loginCancel());
 on('account:steamLoginReopen', async () => { const u = await account.reopenUrl(); if (u) await native('openExternal', u); return !!u; });
 on('account:saveKey', (p) => account.saveKey(p && p.key));
 if (process.env.SL_MOCK === '1') on('account:signIn', ({ steamId, apiKey }) => steam.signIn(steamId, apiKey));   // (test mode only: signing in by typing an ID and key is gone)
+on('steam:savedAccounts', async () => {
+  const sw = require('./steam-switch');
+  return { accounts: (await sw.readAccounts()).map(({ steamId, name }) => ({ steamId, name })), activeId: await require('./platform').steamUserId() };
+});
+on('steam:useAccount', (id) => require('./steam-switch').useAccount(String(id)));
+on('steam:activeAccount', () => require('./platform').steamUserId());
 on('account:switch', (id) => steam.switchTo(String(id)));
 on('account:remove', (id) => steam.removeProfile(String(id)));
 on('account:signOut', () => steam.signOut());
@@ -443,7 +451,7 @@ on('news:release', async (tag) => {
   tag = String(tag || ''); if (!/^v[0-9A-Za-z.-]{1,30}$/.test(tag)) return null;
   if (releaseCache.has(tag)) return releaseCache.get(tag);
   try {
-    const d = await steam.getJson('https://api.github.com/repos/imnotfisy/SteamLite/releases/tags/' + tag, { timeout: 8000, cache: false, headers: { 'User-Agent': 'Haze' } });
+    const d = await steam.getJson('https://api.github.com/repos/imnotfisy/Haze/releases/tags/' + tag, { timeout: 8000, cache: false, headers: { 'User-Agent': 'Haze' } });
     const r = { name: d.name || tag, body: d.body || '', date: d.published_at || '', url: d.html_url || '', pre: !!d.prerelease }; releaseCache.set(tag, r); return r;
   } catch (e) { return null; }
 });
@@ -455,9 +463,14 @@ const channel = () => { const c = store.get('updateChannel'); return c === 'beta
 async function checkUpdate(quiet) {
   if (process.env.SL_TEST27 === '1') return { ok: false, available: false };
   const r = await update.check(VERSION, channel());
-  if (r.available && notified !== r.version) { notified = r.version; emit('update:available', { version: display(r.version), notes: r.notes }); }
-  if (r.available) island.setUpdate({ state: 'available', version: display(r.version), pct: 0 }); else if (r.ok) island.setUpdate(null);
-  return Object.assign(r, r.version ? { version: display(r.version) } : {});
+  if (!r.available) {
+    if (r.ok) island.setUpdate(null);
+    return r;
+  }
+  const offer = { version: display(r.version), buildVersion: r.version, size: r.size, notes: r.notes };
+  if (notified !== r.version) { notified = r.version; emit('update:available', offer); }
+  island.setUpdate({ state: 'available', version: offer.version, pct: 0 });
+  return { ...r, ...offer };
 }
 on('update:check', () => checkUpdate(false));
 on('update:install', async () => {

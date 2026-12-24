@@ -13,7 +13,7 @@
   const reduce = still();
   const postBlocks = $derived(blocks(post));
   const relBlocks = $derived(blocks((rel && rel.body) || ''));
-  const releaseUrl = $derived((rel && rel.url) || (item.release ? 'https://github.com/imnotfisy/SteamLite/releases/tag/' + item.release : ''));
+  const releaseUrl = $derived((rel && rel.url) || (item.release ? 'https://github.com/imnotfisy/Haze/releases/tag/' + item.release : ''));
   const when = $derived(item.date ? new Date(item.date).toLocaleString(undefined, { dateStyle: 'long', timeStyle: 'short' }) : '');
 
   // The card grows into the panel. The panel is not stretched: it is moved onto the card, scaled evenly, and clipped to the card's height, then the clip opens.

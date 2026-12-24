@@ -1,3 +1,26 @@
+# Haze 27.1 Graphine — Beta 2
+
+Beta 2 brings back Steam account switching on Windows and gives Haze a new update window. If you’re on Beta 1, you’ll see the new window the next time Haze finds an update after installing Beta 2.
+
+## Steam accounts
+
+- **Switch in Steam** is back in Account and the profile menu. Haze shows which account is active in Steam and which profiles are available only in Haze.
+- The confirmation window now has a solid background and explains what happens when Steam restarts. Close any running Steam game first. Downloads may pause, and Steam may ask you to sign in or enter a Steam Guard code.
+- Haze waits for Steam to confirm the new account before switching the linked Haze profile. Steam starts quietly, and switching focus between Haze and other apps leaves Steam’s windows alone.
+
+## Update window
+
+- Compare your installed version with the new build, including the beta number and download size when available.
+- Open individual sections of long release notes or expand them all. The update buttons stay visible while you scroll.
+- Hide a download and follow its progress from a compact indicator. Select it to reopen the window.
+
+## Fixes
+
+- A failed download now shows an error and a retry button. If the installer fails to open, you can try opening it again without downloading it twice.
+- Repeated clicks no longer start duplicate downloads. Progress uses the signed installer size when the server omits the file length.
+- Closing the update window with Escape returns focus to **Check now** when you opened it from Settings.
+- Fixed the post-update link for numbered beta releases so it opens the correct GitHub release.
+
 # Haze 27.1 Graphine — Beta 1
 
 The next Haze update brings a redesigned interface, a choice of navigation layouts, a new Store page and a smoother way to explore your library. These notes describe the development build and may change before release.

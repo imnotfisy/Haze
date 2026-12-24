@@ -38,13 +38,17 @@ async function manifest(file) {
 // so a beta is offered the next beta and also the final release. A normal build only looks at version.json.
 async function check(version, channel) {
   info = null;
-  if (process.env.SL_MOCK === '1' && process.env.SL_UPDATE_TEST) { const d = JSON.parse(fs.readFileSync(process.env.SL_UPDATE_TEST, 'utf8')); info = { version: d.version, url: '', notes: d.notes || '' }; return { ok: true, available: true, version: info.version, notes: info.notes }; }   // (test mode only)
+  if (process.env.SL_MOCK === '1' && process.env.SL_UPDATE_TEST) {
+    const d = JSON.parse(fs.readFileSync(process.env.SL_UPDATE_TEST, 'utf8'));
+    info = { version: d.version, url: '', size: d.size, notes: d.notes || '' };
+    return { ok: true, available: true, version: info.version, size: info.size, notes: info.notes };
+  }
   const beta = channel ? channel === 'beta' : /beta/i.test(version);
   const lists = await Promise.all((beta ? ['version-beta.json', 'version.json'] : ['version.json']).map((f) => manifest(process.platform === 'win32' ? f : f.replace('version', 'version-linux'))));
   if (lists.every((d) => !d)) return { ok: false, error: 'Could not reach the update server.' };
   let best = null;
   for (const d of lists) if (d && d.version && compare(String(d.version), version) > 0 && (!best || compare(String(d.version), String(best.version)) > 0)) best = d;
-  if (best) { info = best; return { ok: true, available: true, version: String(info.version), notes: String(info.notes || '').slice(0, 20000) }; }
+  if (best) { info = best; return { ok: true, available: true, version: String(info.version), size: info.size, notes: String(info.notes || '').slice(0, 20000) }; }
   info = null; return { ok: true, available: false };
 }
 
@@ -60,7 +64,7 @@ function download(url, dest, onProgress, depth = 0) {
         return resolve(download(next.href, dest, onProgress, depth + 1));
       }
       if (res.statusCode !== 200) { res.resume(); return reject(new Error('HTTP ' + res.statusCode)); }
-      const total = parseInt(res.headers['content-length'] || '0', 10);
+      const total = parseInt(res.headers['content-length'] || '0', 10) || info.size;
       if (total && total !== info.size) { res.resume(); return reject(new Error('Installer size does not match its signed manifest.')); }
       let got = 0, last = -1; const hash = require('crypto').createHash('sha256');
       const out = fs.createWriteStream(dest);

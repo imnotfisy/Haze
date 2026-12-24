@@ -72,7 +72,7 @@ async function steamRunning() {
   for (const f of [path.join(home, '.steam', 'steam.pid')]) { try { const pid = Number(fs.readFileSync(f, 'utf8').trim()); if (pid > 0) { process.kill(pid, 0); return true; } } catch (e) { } }
   const out = await sh('pgrep', ['-x', 'steam']); return !!out && out.trim().length > 0;
 }
-// starts Steam (or tells a running one) to open a game: steam -applaunch <id>
+// Ask Steam to start quietly for game launches and account switches.
 async function startSteam(args) {
   const a = ['-silent', ...args];
   if (WIN) return require('./launch-steam')(await steamExe(), a, true);
