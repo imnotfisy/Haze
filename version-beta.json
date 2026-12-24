@@ -1,9 +1,9 @@
 {
-  "version": "27.1.0-beta.2",
-  "downloadUrl": "https://github.com/imnotfisy/Haze/releases/download/v27.1.0-beta.2/Haze.Setup.27.1.0-beta.2.exe",
-  "notes": "Beta 2 brings back Steam account switching on Windows and gives Haze a new update window. If you’re on Beta 1, you’ll see the new window the next time Haze finds an update after installing Beta 2.\n\n## Steam accounts\n\n- **Switch in Steam** is back in Account and the profile menu. Haze shows which account is active in Steam and which profiles are available only in Haze.\n- The confirmation window now has a solid background and explains what happens when Steam restarts. Close any running Steam game first. Downloads may pause, and Steam may ask you to sign in or enter a Steam Guard code.\n- Haze waits for Steam to confirm the new account before switching the linked Haze profile. Steam starts quietly, and switching focus between Haze and other apps leaves Steam’s windows alone.\n\n## Update window\n\n- Compare your installed version with the new build, including the beta number and download size when available.\n- Open individual sections of long release notes or expand them all. The update buttons stay visible while you scroll.\n- Hide a download and follow its progress from a compact indicator. Select it to reopen the window.\n\n## Fixes\n\n- A failed download now shows an error and a retry button. If the installer fails to open, you can try opening it again without downloading it twice.\n- Repeated clicks no longer start duplicate downloads. Progress uses the signed installer size when the server omits the file length.\n- Closing the update window with Escape returns focus to **Check now** when you opened it from Settings.\n- Fixed the post-update link for numbered beta releases so it opens the correct GitHub release.",
+  "version": "27.1.0-beta.3",
+  "downloadUrl": "https://github.com/imnotfisy/Haze/releases/download/v27.1.0-beta.3/Haze.Setup.27.1.0-beta.3.exe",
+  "notes": "## Game pages\n\n- Redesigned game pages with a full artwork header, readable titles, and clearer play, favorite, collection and folder controls.\n- Added an overview with play statistics, game details and personal notes. Sections remain available for installed games.\n- Improved the layout on smaller windows and kept screenshot galleries accessible from the overview.\n\n## Setup and updates\n\n- Release builds now require the Haze Setup wrapper, preventing an unintended plain installer from being packaged.\n- Setup falls back to the native installer if its WebView cannot start. Automatic updates still run in update mode.\n- Fixed installer process monitoring when Windows reports a process error.",
   "purpose": "installer",
-  "size": 35626598,
-  "sha256": "2e1c0bb3b7c58cf58b0e945b89eedc26a28c26f5c2af61700edcdfa629dbf7bc",
-  "signature": "t/2ijILqAf7DmoyTG9FU0AnLeKkpef9TIIfFG2TU1OInJXHAc25UFkoWjALscqt8SodSAww88V1ey+sqU/zYDg=="
+  "size": 39245312,
+  "sha256": "2ba1defd68d44592c0c5e5d62748fed82cd708fc6ae146389b7040fa46861e29",
+  "signature": "APzZ7RC/yN2LgcCkszjVaaQ57rxbDMEO7jPslboGypxp+mSodp1IoqdRgR594o2MI1dUkWnDCcEEpk0oI89vBA=="
 }

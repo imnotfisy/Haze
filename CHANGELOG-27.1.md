@@ -1,3 +1,17 @@
+# Haze 27.1.0-beta.3
+
+## Game pages
+
+- Redesigned game pages with a full artwork header, readable titles, and clearer play, favorite, collection and folder controls.
+- Added an overview with play statistics, game details and personal notes. Sections remain available for installed games.
+- Improved the layout on smaller windows and kept screenshot galleries accessible from the overview.
+
+## Setup and updates
+
+- Release builds now require the Haze Setup wrapper, preventing an unintended plain installer from being packaged.
+- Setup falls back to the native installer if its WebView cannot start. Automatic updates still run in update mode.
+- Fixed installer process monitoring when Windows reports a process error.
+
 # Haze 27.1 Graphine — Beta 2
 
 Beta 2 brings back Steam account switching on Windows and gives Haze a new update window. If you’re on Beta 1, you’ll see the new window the next time Haze finds an update after installing Beta 2.
