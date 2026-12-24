@@ -1,27 +1,23 @@
 <script>
-  import SpotlightHero from '../parts/SpotlightHero.svelte';
+  import GameHero from '../parts/GameHero.svelte';
   import GameExtras from '../parts/GameExtras.svelte';
   import { magnet } from '../lib/magnet.js';
-  import { onMount, tick } from 'svelte';
+  import { onMount } from 'svelte';
   import { fly } from '../lib/motion.js';
-  import { slide, fade } from 'svelte/transition';
   import { expoOut } from 'svelte/easing';
   import { S, api, toast, game, go, goBack, play, stop, toggleFavorite, toggleHidden, saveCollections, loadLibrary } from '../lib/state.svelte.js';
-  import { hours, played, ago, bytes, date } from '../lib/util.js';
+  import { hours, played, bytes, date } from '../lib/util.js';
   import { glowFor } from '../lib/color.js';
-  import { parallax, tilt, reveal } from '../lib/actions.js';
-  import Cover from '../parts/Cover.svelte';
   import Icon from '../parts/Icon.svelte';
   import Count from '../parts/Count.svelte';
   import Toggle from '../parts/Toggle.svelte';
-  import PlayButton from '../parts/PlayButton.svelte';
 
   const g = $derived(game(S.gameId));
   const live = $derived(S.running && g && S.running.id === g.id);
   const fav = $derived(g && S.favorites.includes(g.id));
   let details = $state(null);
   let tab = $state('overview'), ach = $state(null), news = $state(null), notes = $state(''), cfg = $state({ args: '', exePath: '', admin: false });
-  let menu = $state(''), newCol = $state(''), saveT, tabs = $state([]), launchOpen = $state(false);
+  let newCol = $state(''), saveT;
 
   onMount(async () => {
     if (!g) return;
@@ -63,7 +59,6 @@
   const TABS = $derived([['overview', 'Overview'], ...(g && !g.nonSteam && !g.original && !g.epic && !g.launcher ? [['ach', 'Achievements' + (ach && ach.length ? ' ' + done + '/' + ach.length : '')], ['news', 'News']] : []), ['col', 'Collections'], ['opt', 'Options']]);
   const ti = $derived(Math.max(0, TABS.findIndex((t) => t[0] === tab)));
   let tabEls = $state([]);
-  async function showCollections(){ tab='col'; await tick(); document.querySelector('.tabs')?.scrollIntoView({behavior:'smooth',block:'start'}); }
   const ind = $derived(tabEls[ti] ? { x: tabEls[ti].offsetLeft, w: tabEls[ti].offsetWidth } : { x: 0, w: 0 });
 </script>
 
@@ -71,24 +66,8 @@
   <div class="page">{#if S.settings.navigationLayout !== 'left'}<button class="btn" onclick={goBack}><Icon name="back" size={17} />Back</button>{/if}<p class="muted" style="margin-top:16px">That game is no longer in your library.</p></div>
 {:else}
   <div class="page body native-detail">
-    <SpotlightHero game={g} mode="game" onInstall={()=>g.original ? installOriginal() : g.epic ? (S.epicInstall=g.id) : steamAct('install')} onCollections={showCollections}/>
-    <div class="detail-columns">
-      <div class="detail-main">
-        <GameExtras id={g.id} name={g.name} installed={g.installed} onlaunch={v=>launchOpen=v}/>
-        {#if details?.short_description}<section class="about-game"><h2>About</h2><p>{details.short_description}</p>
-          {#if details.release_date}<div class="faint">Release date · {details.release_date}</div>{/if}
-          {#if details.developers?.length}<div class="faint">Developer · {details.developers.join(', ')}</div>{/if}
-          {#if details.genres?.length}<div class="faint">{details.genres.join(' · ')}</div>{/if}
-        </section>{/if}
-        {#if details?.screenshots?.length}<GameExtras id={g.id} name={g.name} previews={details.screenshots} installed={false}/>{/if}
-      </div>
-      <aside class="detail-links">
-        {#if !g.nonSteam && !g.original && !g.epic && !g.launcher}<button onclick={()=>api('app:openUrl','https://store.steampowered.com/app/'+g.id)}><Icon name="ext" size={15}/>Steam page</button>{/if}
-        {#if g.original && g.repository}<button onclick={()=>api('app:openUrl',g.repository)}><Icon name="ext" size={15}/>Repository</button>{/if}
-      </aside>
-    </div>
-    {#if launchOpen || !g.installed || g.nonSteam || g.original || g.epic || g.launcher}
-    <div class="tabs rise" use:magnet style="--i:5">
+    <GameHero {g} onInstall={()=>g.original ? installOriginal() : g.epic ? (S.epicInstall=g.id) : steamAct('install')}/>
+    <div class="tabs" use:magnet aria-label="Game sections">
       <div class="ind" style="transform: translateX({ind.x}px); width:{ind.w}px"></div>
       {#each TABS as [id, label], i}<button bind:this={tabEls[i]} class:on={tab === id} onclick={() => (tab = id)}>{label}</button>{/each}
     </div>
@@ -106,14 +85,38 @@
               </div>
             </div>
           {/if}
-          <div class="stats">
-            <div class="st rise" style="--i:6"><span class="faint">Time played</span><b><Count value={played(g) / 3600} format={(n) => (n < 10 ? n.toFixed(1) : Math.round(n)) + ' h'} /></b></div>
-            <div class="st rise" style="--i:7"><span class="faint">Tracked here</span><b>{hours(g.seconds)}</b></div>
-            <div class="st rise" style="--i:8"><span class="faint">Launches</span><b><Count value={g.launches || 0} /></b></div>
-            {#if ach && ach.length}<div class="st rise" style="--i:9"><span class="faint">Achievements</span><b><Count value={pct} format={(n) => Math.round(n) + '%'} /></b></div>{/if}
+          <div class="overview">
+            <div class="overview-main">
+              {#if details?.short_description}
+                <section class="about-game"><h2>About this game</h2><p>{details.short_description}</p></section>
+              {/if}
+              <div class="stats">
+                <div class="st"><span>Time played</span><b><Count value={played(g) / 3600} format={(n) => (n < 10 ? n.toFixed(1) : Math.round(n)) + ' h'} /></b></div>
+                <div class="st"><span>Tracked here</span><b>{hours(g.seconds)}</b></div>
+                <div class="st"><span>Launches</span><b><Count value={g.launches || 0} /></b></div>
+                {#if ach && ach.length}<div class="st"><span>Achievements</span><b><Count value={pct} format={(n) => Math.round(n) + '%'} /></b></div>{/if}
+              </div>
+              <GameExtras id={g.id} name={g.name} installed={g.installed} launchOptions={false}/>
+              {#if details?.screenshots?.length}<GameExtras id={g.id} name={g.name} previews={details.screenshots} installed={false} launchOptions={false}/>{/if}
+              <section class="notes-card"><h2>Personal notes</h2><p>Keep reminders and tips for this game.</p>
+                <textarea rows="4" aria-label="Personal notes" placeholder="Add a note…" bind:value={notes} oninput={saveNotes}></textarea>
+              </section>
+            </div>
+            <aside class="game-info">
+              <h2>Game details</h2>
+              <dl>
+                <div><dt>Platform</dt><dd>{g.original ? 'Haze Original' : g.epic ? 'Epic Games' : g.launcherName || (g.nonSteam ? 'Local game' : 'Steam')}</dd></div>
+                <div><dt>Installation</dt><dd>{g.installed ? 'Installed' : 'Not installed'}</dd></div>
+                {#if details?.developers?.length}<div><dt>Developer</dt><dd>{details.developers.join(', ')}</dd></div>{/if}
+                {#if details?.release_date}<div><dt>Release date</dt><dd>{details.release_date}</dd></div>{/if}
+              </dl>
+              {#if details?.genres?.length}<div class="genres">{#each details.genres as genre}<span>{genre}</span>{/each}</div>{/if}
+              <div class="detail-links">
+                {#if !g.nonSteam && !g.original && !g.epic && !g.launcher}<button onclick={()=>api('app:openUrl','https://store.steampowered.com/app/'+g.id)}><Icon name="ext" size={15}/>Steam page</button>{/if}
+                {#if g.original && g.repository}<button onclick={()=>api('app:openUrl',g.repository)}><Icon name="ext" size={15}/>Repository</button>{/if}
+              </div>
+            </aside>
           </div>
-          <div class="sech notes"><h2>Notes</h2></div>
-          <textarea rows="5" placeholder="Anything worth remembering about this game" bind:value={notes} oninput={saveNotes}></textarea>
         {:else if tab === 'ach'}
           {#if ach === null}<div class="achs">{#each Array(6) as _}<div class="skel" style="height:72px"></div>{/each}</div>
           {:else if !ach.length}<div class="muted">No achievements to show. The game may have none, or its stats are private.</div>
@@ -159,67 +162,61 @@
         {/if}
       </div>
     {/key}
-    {/if}
   </div>
 {/if}
 
 <style>
-  .hero { position: relative; height: 420px; overflow: hidden; -webkit-mask-image: linear-gradient(180deg, #000 50%, transparent 98%); mask-image: linear-gradient(180deg, #000 50%, transparent 98%); }
-  .bg { position: absolute; inset: 0; will-change: transform; transform: scale(1.06); animation: heroin 1.5s .1s ease-out backwards; } @keyframes heroin { from { opacity: 0; } } .bg :global(img) { filter: saturate(1.05); }
-  .shade { position: absolute; inset: 0; background: linear-gradient(0deg, var(--bg) 2%, color-mix(in srgb, var(--bg) 60%, transparent) 38%, transparent 75%), linear-gradient(180deg, color-mix(in srgb, var(--bg) 55%, transparent), transparent 30%); }
-  .backbar { position: sticky; top: 14px; height: 0; z-index: 20; } .back { position: absolute; left: 100px; top: 40px; height: 36px; padding: 0 14px 0 10px; border-radius: 10px; font-size: 13px; }
-  .body { margin-top: -200px; position: relative; z-index: 2; }
-  .top { display: flex; gap: 36px; align-items: flex-end; }
-  .cap { --rx: 0deg; --ry: 0deg; --mx: 50%; --my: 50%; --on: 0; position: relative; width: 200px; aspect-ratio: 2 / 3; border-radius: 10px; overflow: hidden; flex: none; background: var(--bg-raise); box-shadow: 0 0 0 1px #ffffff14, 0 24px 48px -24px #000c; }
-  .info { padding-bottom: 4px; min-width: 0; }
-  .st-line { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
-  .st-line i { width: 7px; height: 7px; border-radius: 50%; background: var(--faint); } .st-line.ok i { background: var(--ok, #3ddc97); }
-  h1 { font-size: 44px; font-weight: 700; letter-spacing: -0.03em; line-height: 1.05; margin: 10px 0 12px; }
-  .facts { display: flex; flex-wrap: wrap; margin-bottom: 22px; color: var(--muted); font-size: 14px; } .facts span + span::before { content: ''; display: inline-block; width: 1px; height: 12px; margin: 0 14px; background: var(--line2); vertical-align: -1px; }
-  .act { flex-wrap: wrap; } .btn.fav { color: var(--warn); } .btn.fav :global(path) { fill: var(--warn); } .btn.open { background: var(--s3); border-color: var(--line2); }
-  .wrap { flex-wrap: wrap; }
-  .opts { display: grid; gap: 16px; max-width: 760px; margin-top: 18px; } .og { padding: 2px 22px; display: block; border-radius: 12px; }
-  .or { display: flex; align-items: center; justify-content: space-between; gap: 28px; padding: 16px 0; } .or + .or { border-top: 1px solid var(--line); }
-  .ot { display: grid; gap: 3px; min-width: 0; } .ot b { font-weight: 600; } .ot span { font-size: var(--t-sm, 13px); color: var(--muted); }
-  .oi { width: 260px; max-width: 100%; flex: none; } .ob { display: flex; gap: 8px; align-items: center; } .ob .oi { width: 200px; }
-  .or.sv { justify-content: space-between; padding: 14px 0; } .or.sv span { font-size: 13px; }
-  .cr { padding: 8px 0; } .or.mk { justify-content: flex-start; } .or.mk .oi { flex: 1; width: auto; }
-  .ck { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 8px 10px; border-radius: 8px; text-align: left; font-weight: 600; transition: background .2s; } .ck:hover { background: var(--s2); }
-  .box { width: 20px; height: 20px; border-radius: 6px; display: grid; place-items: center; border: 1.5px solid var(--line2); color: transparent; transition: background .25s, border-color .25s, transform .3s var(--spring); } .box.on { background: var(--glow); border-color: transparent; color: var(--accent-ink); transform: scale(1.06); }
-  .x { width: 32px; height: 32px; display: grid; place-items: center; border-radius: 8px; color: var(--faint); transition: all .2s; } .x:hover { color: var(--bad); background: color-mix(in srgb, var(--bad) 14%, transparent); }
-  .tabs { position: relative; display: flex; gap: 28px; margin: 38px 0 26px; border-bottom: 1px solid var(--line); }
-  .tabs button { position: relative; z-index: 1; height: 44px; padding: 0 2px; color: var(--muted); font-weight: 600; font-size: 14px; transition: color .25s; } .tabs button.on, .tabs button:hover { color: var(--text); }
-  .ind { position: absolute; bottom: -1px; left: 0; height: 2px; border-radius: 2px; background: var(--glow); transition: transform .5s var(--spring), width .4s var(--ease); }
-  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); max-width: 760px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
-  .st { display: grid; gap: 6px; padding: 20px 24px 20px 0; } .st + .st { padding-left: 24px; border-left: 1px solid var(--line); }
-  .st span { font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; } .st b { font-size: 30px; font-weight: 700; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
-  .sech.notes { margin: 30px 0 10px; } .sech.notes h2 { font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
-  textarea { width: 100%; max-width: 760px; min-height: 120px; border-radius: 10px; }
-  .prog { margin-bottom: 18px; display: grid; gap: 10px; max-width: 760px; } .track { height: 4px; border-radius: 4px; background: var(--s3); overflow: hidden; } .track i { display: block; height: 100%; border-radius: 4px; background: var(--glow); animation: grow 1.2s var(--ease); } @keyframes grow { from { width: 0 !important; } }
-  .achs { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 0 28px; } .ach { display: flex; gap: 14px; padding: 14px 0; align-items: center; border-top: 1px solid var(--line); } .ach img { width: 48px; height: 48px; border-radius: 8px; } .ach.off { opacity: .45; } .ach.off img { filter: grayscale(1); }
-  .nw { display: block; width: 100%; max-width: 760px; text-align: left; padding: 18px 12px; margin: 0 -12px; border-top: 1px solid var(--line); border-radius: 8px; transition: background .25s; } .nw:hover { background: var(--s1); } .nw b { font-size: 17px; display: block; margin: 4px 0; } .nw p { line-height: 1.55; }
-  .dlp { margin: 18px 0 22px; max-width: 520px; display: grid; gap: 10px; }
-  .dh { display: flex; justify-content: space-between; align-items: baseline; font-size: 14px; } .dh b { font-weight: 600; } .dpc { font-size: 17px; font-weight: 650; font-variant-numeric: tabular-nums; }
-  .dlbar { height: 4px; border-radius: 3px; background: var(--s3); overflow: hidden; } .dlbar i { display: block; height: 100%; background: var(--play-solid, var(--accent)); transition: width 1s linear; } .dlbar.idle i { opacity: .45; }
-  .dd { display: flex; justify-content: space-between; gap: 14px; align-items: baseline; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: pre-wrap; } .dl { color: var(--muted); text-decoration: underline; text-underline-offset: 3px; flex: none; } .dl:hover { color: var(--text); }
-
-  .hero { height:clamp(380px,58vh,650px); }
-  .backbar { top:70px; }
-  .back { left:4vw; top:10px; border-radius:999px; }
-  .page.body { margin-top:-240px; padding-top:0; }
-  .top { gap:24px; }
-  .cap { width:clamp(110px,12vw,175px); border-radius:16px; }
-  .info h1 { font-size:clamp(36px,4.5vw,68px); font-weight:800; letter-spacing:-.045em; }
-  @media(max-width:700px) { .cap { display:none; } .page.body { margin-top:-160px; } }
-
-  .page.native-detail{padding-top:0;margin-top:0;max-width:none;background:#09090b}
-  .detail-columns{display:grid;grid-template-columns:minmax(0,65%) minmax(0,1fr);gap:32px;align-items:start;padding-top:0}
-  .detail-main{min-width:0}
-  .about-game{padding:20px 0;display:grid;gap:10px;line-height:1.55}
-  .about-game h2{font-size:18px}
-  .detail-links{display:flex;flex-wrap:wrap;gap:8px}
-  .detail-links button{height:36px;display:flex;align-items:center;gap:8px;padding:0 16px;border:0;border-radius:999px;background:#ffffff12;color:#ddd;font-size:13px;cursor:pointer}
-  .detail-links button:hover{background:#ffffff22}
-  .native-detail .tabs{margin-top:30px}
-  @media(max-width:760px){.detail-columns{grid-template-columns:1fr;gap:12px}}
+  .page.native-detail { padding-top:0; max-width:none; background:#101216; }
+  .tabs { position:relative; display:flex; gap:24px; margin:0 0 24px; border-bottom:1px solid var(--line2); overflow-x:auto; scrollbar-width:none; }
+  .tabs button { position:relative; z-index:1; height:48px; padding:0 2px; white-space:nowrap; color:var(--muted); font-weight:600; font-size:14px; transition:color .2s; }
+  .tabs button.on,.tabs button:hover { color:var(--text); }
+  .ind { position:absolute; bottom:0; left:0; height:3px; border-radius:3px; background:var(--accent); transition:transform .45s var(--spring),width .35s var(--ease); }
+  .overview { display:grid; grid-template-columns:minmax(0,1fr) minmax(220px,26%); align-items:start; gap:24px; }
+  .overview-main { display:grid; gap:24px; min-width:0; }
+  .about-game,.notes-card,.game-info { padding:22px; background:linear-gradient(155deg,#202228,#191b20); border:1px solid var(--line2); border-radius:18px; }
+  h2 { font-size:19px; font-weight:650; letter-spacing:-.025em; }
+  .about-game p,.notes-card p { color:var(--muted); line-height:1.65; margin-top:8px; }
+  .stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(115px,1fr)); gap:10px; }
+  .st { display:grid; gap:6px; padding:15px 17px; border:1px solid var(--line2); border-radius:14px; background:#ffffff08; }
+  .st span,dt { color:var(--muted); font-size:12px; }
+  .st b { font-size:24px; line-height:1.2; font-weight:700; letter-spacing:-.035em; font-variant-numeric:tabular-nums; }
+  .game-info dl { margin:14px 0; }
+  .game-info dl div { display:grid; gap:3px; padding:10px 0; border-bottom:1px solid var(--line); }
+  dd { margin:0; font-size:14px; font-weight:600; overflow-wrap:anywhere; }
+  .genres,.detail-links { display:flex; flex-wrap:wrap; gap:7px; }
+  .genres span { padding:4px 9px; border:1px solid var(--line2); border-radius:99px; color:var(--muted); font-size:12px; }
+  .detail-links { margin-top:17px; }
+  .detail-links button { display:flex; align-items:center; gap:7px; padding:8px 12px; border:1px solid var(--line2); background:var(--s2); color:var(--text); border-radius:99px; font-size:13px; }
+  .detail-links button:hover { background:var(--s3); }
+  textarea { display:block; width:100%; height:auto; min-height:100px; margin-top:14px; padding:12px; resize:vertical; border-radius:12px; }
+  .opts { display:grid; gap:16px; max-width:800px; }
+  .og { padding:2px 22px; display:block; border-radius:14px; }
+  .or { display:flex; align-items:center; justify-content:space-between; gap:16px; padding:16px 0; }
+  .or + .or { border-top:1px solid var(--line); }
+  .ot { display:grid; gap:3px; min-width:0; }
+  .ot b { font-weight:600; }
+  .ot span,.or.sv span { font-size:13px; color:var(--muted); }
+  .oi { width:260px; max-width:100%; }
+  .ob { display:flex; gap:8px; align-items:center; }
+  .cr { padding:8px 0; }
+  .or.mk { justify-content:flex-start; }
+  .or.mk .oi { flex:1; width:auto; }
+  .ck { flex:1; min-width:0; display:flex; align-items:center; gap:12px; padding:8px 10px; border-radius:8px; text-align:left; font-weight:600; }
+  .ck:hover,.x:hover { background:var(--s2); }
+  .box { width:20px; height:20px; border:1.5px solid var(--line2); border-radius:6px; display:grid; place-items:center; color:transparent; }
+  .box.on { background:var(--accent); color:var(--accent-ink); }
+  .x { width:32px; height:32px; display:grid; place-items:center; border-radius:8px; color:var(--muted); }
+  .achs { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr)); gap:0 24px; }
+  .ach { display:flex; gap:14px; padding:14px 0; align-items:center; border-top:1px solid var(--line); }
+  .ach img { width:48px; height:48px; border-radius:8px; }
+  .ach.off { opacity:.55; }
+  .nw { display:block; width:100%; max-width:800px; text-align:left; padding:18px 12px; border-top:1px solid var(--line); border-radius:8px; }
+  .nw:hover { background:var(--s1); }
+  .nw b { display:block; font-size:17px; margin:4px 0; }
+  .nw p { line-height:1.55; }
+  .prog { margin-bottom:18px; display:grid; gap:10px; max-width:760px; }
+  .track { height:5px; border-radius:4px; background:var(--s3); overflow:hidden; }
+  .track i { display:block; height:100%; background:var(--accent); }
+  @media(max-width:850px) { .overview { grid-template-columns:1fr; } .game-info { grid-row:1; } .game-info dl { display:flex; flex-wrap:wrap; gap:10px 24px; } }
+  @media(max-width:540px) { .tabs { gap:18px; } .about-game,.notes-card,.game-info { padding:16px; } .or { flex-wrap:wrap; } }
 </style>

@@ -110,7 +110,11 @@ fn install(app: AppHandle, dir: String) {
         };
         let t0 = Instant::now();
         let code = loop {
-            if let Ok(Some(s)) = child.try_wait() { break s.code().unwrap_or(-1); }
+            match child.try_wait() {
+                Ok(Some(s)) => break s.code().unwrap_or(-1),
+                Err(_) => break -1,
+                Ok(None) => {}
+            }
             let grown = dir_size(&watch).saturating_sub(base) as f64 / EXPECTED as f64;
             let timed = 1.0 - (-(t0.elapsed().as_secs_f64()) / 9.0).exp();   // keeps moving when files are replaced instead of added
             let p = grown.max(timed * 0.85).min(0.96);
@@ -126,50 +130,6 @@ fn install(app: AppHandle, dir: String) {
 }
 
 // the newest versions GitHub knows about: the two manifests the in-app update check reads too (curl.exe comes with Windows)
-fn curl_text(url: &str) -> Option<String> {
-    let o = Command::new("curl.exe").args(["-s", "-L", "--max-time", "8", "-A", "SteamLite-Setup", url]).creation_flags(NO_WINDOW).output().ok()?;
-    if !o.status.success() { return None; }
-    Some(String::from_utf8_lossy(&o.stdout).to_string())
-}
-#[tauri::command]
-async fn latest() -> Value {
-    let mut out = vec![];
-    for f in ["version-beta.json", "version.json"] {
-        if let Some(t) = curl_text(&format!("https://raw.githubusercontent.com/imnotfisy/SteamLite/refs/heads/main/{f}")) {
-            if let Ok(v) = serde_json::from_str::<Value>(t.trim_start_matches('﻿')) { out.push(v); }
-        }
-    }
-    json!(out)
-}
-
-// downloads a newer setup from GitHub, opens it, and closes this one
-#[tauri::command]
-fn get_newer(app: AppHandle, url: String) {
-    std::thread::spawn(move || {
-        if !url.starts_with("https://github.com/imnotfisy/SteamLite/releases/download/") || !url.to_lowercase().ends_with(".exe") {
-            let _ = app.emit("newer", json!({ "ok": false, "error": "That download address is not one Haze trusts." })); return;
-        }
-        let dest = std::env::temp_dir().join(format!("SteamLite-newer-{}.exe", std::process::id()));
-        let _ = std::fs::remove_file(&dest);
-        let Ok(mut c) = Command::new("curl.exe").args(["-s", "-L", "--fail", "-A", "SteamLite-Setup", "-o"]).arg(&dest).arg(&url).creation_flags(NO_WINDOW).spawn() else {
-            let _ = app.emit("newer", json!({ "ok": false, "error": "Could not start the download." })); return;
-        };
-        let ok = loop {
-            if let Ok(Some(s)) = c.try_wait() { break s.success(); }
-            let got = std::fs::metadata(&dest).map(|m| m.len()).unwrap_or(0);
-            let _ = app.emit("newer", json!({ "ok": true, "pct": (got as f64 / 29_000_000.0).min(0.99) }));
-            std::thread::sleep(Duration::from_millis(150));
-        };
-        let size = std::fs::metadata(&dest).map(|m| m.len()).unwrap_or(0);
-        let head_ok = std::fs::read(&dest).map(|b| b.starts_with(b"MZ")).unwrap_or(false);
-        if !ok || size < 20_000_000 || !head_ok { let _ = std::fs::remove_file(&dest); let _ = app.emit("newer", json!({ "ok": false, "error": "The download did not work. Try again." })); return; }
-        let _ = app.emit("newer", json!({ "ok": true, "pct": 1.0, "done": true }));
-        std::thread::sleep(Duration::from_millis(700));
-        let _ = Command::new(&dest).creation_flags(0x0000_0008 | 0x0000_0200).spawn();
-        std::process::exit(0);
-    });
-}
-
 #[tauri::command]
 fn mode() -> String {
     if std::env::args().any(|a| a == "--stable") { "stable".into() }          // SteamLite's "Go back to stable" button started this
@@ -188,6 +148,35 @@ fn browser_args() -> String {
     a.join(" ")
 }
 
+// Use the embedded native installer if the WebView window cannot start.
+// Updates must still complete silently and reopen Haze.
+fn fallback() -> ! {
+    let updating = std::env::args().any(|a| a == "--update" || a == "--stable");
+    let args = if updating {
+        if existing().map(|e| e.1).unwrap_or(false) { "/S /ALLUSERS" } else { "/S /CURRENTUSER" }
+    } else { "" };
+    let code = match start_installer(args) {
+        Ok((mut child, tmp)) => {
+            let code = child.wait().ok().and_then(|s| s.code()).unwrap_or(1);
+            if let Some(t) = tmp { let _ = std::fs::remove_dir_all(t); }
+            code
+        }
+        Err(e) => {
+            let _ = std::fs::write(std::env::temp_dir().join("Haze-Setup-error.txt"), &e);
+            let escaped = e.replace('\'', "''");
+            let script = format!("Add-Type -AssemblyName PresentationFramework; [System.Windows.MessageBox]::Show('Could not start Haze Setup: {escaped}', 'Haze Setup')");
+            let _ = Command::new("powershell.exe").args(["-NoProfile", "-NonInteractive", "-Command", &script]).creation_flags(NO_WINDOW).status();
+            1
+        }
+    };
+    if updating && code == 0 {
+        if let Some((dir, _)) = existing() {
+            let _ = Command::new(Path::new(&dir).join("Haze.exe")).current_dir(&dir).spawn();
+        }
+    }
+    std::process::exit(code);
+}
+
 fn main() {
     // started by an update (not by a person): no window, same result
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -200,26 +189,21 @@ fn main() {
         std::process::exit(code);
     }
     // no WebView2 on this PC (some fresh Windows installs): the plain installer window is used, it sets WebView2 up too
-    if tauri::webview_version().is_err() {
-        let code = match start_installer(&args.join(" ")) {
-            Ok((mut c, tmp)) => { let r = c.wait().ok().and_then(|s| s.code()).unwrap_or(1); if let Some(t) = tmp { let _ = std::fs::remove_dir_all(t); } r }
-            Err(_) => 1,
-        };
-        std::process::exit(code);
-    }
-    tauri::Builder::default()
+    if tauri::webview_version().is_err() { fallback(); }
+    let result = tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
-        .invoke_handler(tauri::generate_handler![info, choose_dir, install, launch, latest, get_newer, mode])
+        .invoke_handler(tauri::generate_handler![info, choose_dir, install, launch, mode])
         .setup(|app| {
-            WebviewWindowBuilder::new(app, "main", WebviewUrl::App("index.html".into()))
+            let window = WebviewWindowBuilder::new(app, "main", WebviewUrl::App("index.html".into()))
                 .title("Haze Setup")
                 .inner_size(860.0, 560.0)
                 .resizable(false).maximizable(false).decorations(false).transparent(true).shadow(false).center()
                 .devtools(false)
                 .additional_browser_args(&browser_args())
-                .build()?;
+                .build();
+            if window.is_err() { fallback(); }
             Ok(())
         })
-        .run(tauri::generate_context!())
-        .expect("setup failed to start");
+        .run(tauri::generate_context!());
+    if result.is_err() { fallback(); }
 }

@@ -19,9 +19,11 @@ if (!fs.existsSync(built)) { console.error('Build the installer first (npx tauri
 const out = process.env.HAZE_RELEASE_DIR || path.join(root, '..', 'release-kit-' + ver);
 fs.mkdirSync(out, { recursive: true });
 const wrapped = path.join(root, 'setup', 'target', 'release', 'steamlite-setup.exe');   // the modern Setup window (node tools/build-setup.js), used when it was built after the installer
-const useWrap = fs.existsSync(wrapped) && fs.statSync(wrapped).mtimeMs >= fs.statSync(built).mtimeMs;
-const name = `Haze.Setup.${ver}.exe`; fs.copyFileSync(useWrap ? wrapped : built, path.join(out, name)); fs.copyFileSync(path.join(out, name), path.join(out, 'SteamLite.Setup.' + ver + '.exe')); // Legacy updater discovery
-console.log(useWrap ? 'using the modern Setup window' : 'using the plain installer');
+if (!fs.existsSync(wrapped) || fs.statSync(wrapped).mtimeMs < fs.statSync(built).mtimeMs) {
+  throw new Error('Build the Haze setup wrapper after the NSIS installer with node tools/build-setup.js.');
+}
+const name = `Haze.Setup.${ver}.exe`; fs.copyFileSync(wrapped, path.join(out, name)); fs.copyFileSync(path.join(out, name), path.join(out, 'SteamLite.Setup.' + ver + '.exe')); // Legacy updater discovery
+console.log('using the Haze Setup window');
 const beta = /beta/i.test(ver);
 const notes = fs.readFileSync(path.join(root, 'CHANGELOG.md'), 'utf8').replace(/\r\n/g, '\n').split(/\n# /)[0].replace(/^# .*\n+/, '').trim();
 const manifest = { version: ver, downloadUrl: `https://github.com/imnotfisy/Haze/releases/download/v${ver}/${name}`, notes };

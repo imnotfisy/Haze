@@ -9,7 +9,8 @@ if (!fs.existsSync(payload)) { console.error('Build the installer first (npx tau
 const size = (p) => { const s = fs.statSync(p); return s.isDirectory() ? fs.readdirSync(p).reduce((n, f) => n + size(path.join(p, f)), 0) : s.size; };
 const rel = path.join(root, 'src-tauri', 'target', 'release');
 const expected = size(path.join(rel, 'Haze.exe')) + size(path.join(root, 'src-tauri', 'bin')) + size(path.join(root, 'core')) + 1500000;
-const label = pkgVer.replace(/\.0$/, '') + (channel === 'beta' ? '.beta' : '');
+const coreVer = JSON.parse(fs.readFileSync(path.join(root, 'core', 'package.json'), 'utf8')).version;
+const label = channel === 'beta' ? coreVer.replace(/\.0(?=-beta)/, '').replace('-beta', '.beta') : pkgVer.replace(/\.0$/, '');
 console.log('payload', payload, '\nexpected installed size', expected, 'label', label);
 const r = spawnSync('cargo', ['build', '--release'], { cwd: path.join(root, 'setup'), stdio: 'inherit', shell: true, env: { ...process.env, SETUP_PAYLOAD: payload, SETUP_EXPECTED: String(expected), SETUP_LABEL: label } });
 if (r.status !== 0) process.exit(r.status);

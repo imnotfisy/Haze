@@ -212,21 +212,6 @@
     setTimeout(() => { words($('h1d'), state.returning ? 'You are back on stable.' : state.existing ? 'Haze is up to date.' : 'Haze is ready.', ['ready.', 'date.', 'stable.']); show('s-done'); setTimeout(burst, 1250); if (state.updating) { $('fin').textContent = 'Opening Haze...'; setTimeout(() => $('fin').click(), 4200); } }, 750);
   });
 
-  // a newer version on GitHub? (this installer only knows the version it was made with)
-  const nums = (v) => String(v).replace(/[.-]?beta.*$/i, '').split('.').map((n) => parseInt(n, 10) || 0);
-  const newerThan = (a, b) => { const x = nums(a), y = nums(b); for (let i = 0; i < 4; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return !/beta/i.test(a) && /beta/i.test(b); };
-  let newerUrl = '';
-  async function lookForNewer() {
-    let list = []; try { list = await invoke('latest'); } catch (e) { return; }
-    const beta = /beta/i.test(state.label); let best = null;
-    for (const d of list) { if (!d || !d.version || !d.downloadUrl) continue; if (!beta && /beta/i.test(d.version)) continue; if (newerThan(d.version, state.label) && (!best || newerThan(d.version, best.version))) best = d; }
-    if (!best) return;
-    newerUrl = best.downloadUrl; $('nver').textContent = 'Haze ' + String(best.version).replace(/-beta/i, '.beta') + ' is out';
-    $('newer').classList.add('show');
-  }
-  $('nget').onclick = () => { $('newer').classList.add('busy'); $('nsub').textContent = 'Downloading the newest installer...'; invoke('get_newer', { url: newerUrl }); };
-  listen('newer', (e) => { const d = e.payload; if (d.ok === false) { $('newer').classList.remove('busy'); $('nsub').textContent = d.error; } else $('ndl').style.width = Math.round(d.pct * 100) + '%'; });
-
   $('go').onclick = start; $('retry').onclick = () => { show('s-welcome'); };
   $('change').onclick = async () => { const d = await invoke('choose_dir'); if (d) { state.dir = d.replace(/[\\/]$/, '') + (/(?:Haze|SteamLite)$/i.test(d) ? '' : '\\Haze'); $('dir').textContent = state.dir; } };
   $('opt').onclick = () => { state.open = !state.open; $('opt').classList.toggle('on', state.open); };
@@ -245,7 +230,7 @@
     if (state.returning && md !== 'stable') { $('pre').textContent = 'Return'; words($('h1'), 'Return to stable.', ['stable.']); $('lead').textContent = 'You have the Haze beta. This puts the stable version back. Your games, collections and play time are kept exactly as they are.'; $('go').textContent = 'Return to stable'; }
     const updating = md === 'update' || md === 'stable';
     if (updating) { state.updating = true; $('pre').textContent = state.returning ? 'Returning to stable...' : 'Update'; start(); return; }       // Haze opened this to update itself: no questions
-    show('s-welcome'); lookForNewer();
+    show('s-welcome');
   })();
 })();
 </script>
