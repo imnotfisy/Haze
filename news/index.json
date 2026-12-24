@@ -1,6 +1,16 @@
 {
-  "updated": "2026-12-23T17:43:38Z",
+  "updated": "2026-12-24T08:42:21Z",
   "posts": [
+    {
+      "id": "2026-12-24-haze-27-1-graphine-beta-1",
+      "file": "2026-12-24-haze-27-1-graphine-beta-1.md",
+      "title": "Haze 27.1 Graphine Beta 1 is out",
+      "date": "2026-12-24T08:42:21Z",
+      "tag": "Release",
+      "release": "v27.1.0-beta.1",
+      "summary": "Graphine Beta 1 is available, with installer recovery steps and the full 27.1 changelog.",
+      "cover": "https://raw.githubusercontent.com/imnotfisy/Haze/main/news/assets/2026-12-24-haze-27-1-graphine-beta-1-installer.png"
+    },
     {
       "summary": "A quick look at reduced memory footprint while minimized.",
       "date": "2026-12-23T17:43:38Z",
