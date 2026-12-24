@@ -1,7 +1,6 @@
 import { mount } from 'svelte';
 import './app.css';
 import './motion.css';
-import './kuro.css';
 import './vertical-scrollbars.css';
 import './drawers.css';
 import App from './App.svelte';

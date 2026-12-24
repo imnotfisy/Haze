@@ -8,7 +8,7 @@
 
 ![Stable](https://img.shields.io/badge/stable-26.12.5-3ddc97?style=flat-square&labelColor=1A1D2A)
 ![Platform](https://img.shields.io/badge/Windows-10%20%7C%2011-8D99AE?style=flat-square&labelColor=1A1D2A)
-![License](https://img.shields.io/badge/license-MIT-8D99AE?style=flat-square&labelColor=1A1D2A)
+![Licence](https://img.shields.io/badge/licence-Haze%20Personal%20Use-8D99AE?style=flat-square&labelColor=1A1D2A)
 
 **Your games, in one lightweight Windows launcher.**
 
@@ -96,5 +96,5 @@ Haze can install updates in place. Choose the stable or beta channel in Settings
 
 <div align="center">
 <sub>Haze is not affiliated with or endorsed by Valve. Steam and the Steam logo are trademarks of Valve Corporation.</sub><br/>
-<sub>Licensed under the [MIT License](LICENSE).</sub>
+<sub>Licensed under the [Haze Personal Use Licence](LICENSE). See [third party notices](THIRD_PARTY_NOTICES.md) for dependency terms.</sub>
 </div>

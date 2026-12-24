@@ -103,3 +103,9 @@ The next Haze update brings a redesigned interface, a choice of navigation layou
 - Fixed WebView2 discovery when the Edge browser was removed and a separate WebView2 Runtime remained installed. Haze also checks standard system and user runtime locations.
 - Reduced rendering and background work when the window is inactive. Minimized or hidden windows can suspend the WebView while the core continues tracking games and downloads.
 
+## Security and licensing
+
+- **Signed updates.** Haze verifies release manifests with an embedded Ed25519 public key. Installer downloads are restricted to the Haze repository, checked against the signed size and SHA-256, and checked again before launch.
+- **Signed interface previews.** Preview scripts and styles require a signed manifest and matching file hashes. Previously downloaded unsigned previews are no longer loaded.
+- **Dependency updates.** Updated Vite, serde_json, url and cookie to versions containing the reported security fixes.
+- **Haze Personal Use Licence.** Haze source can be inspected, run and modified for personal local use. Redistribution and public sharing of Haze copies require permission. Third-party components retain their own terms, with notices included in the installer.

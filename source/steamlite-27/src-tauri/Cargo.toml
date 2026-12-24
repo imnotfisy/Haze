@@ -2,6 +2,7 @@
 name = "steamlite"
 version = "27.1.0"
 description = "Haze"
+license-file = "../LICENSE"
 edition = "2021"
 
 [build-dependencies]

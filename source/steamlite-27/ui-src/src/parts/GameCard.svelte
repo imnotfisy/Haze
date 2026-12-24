@@ -1,9 +1,10 @@
 <script>
-  import { openGame, S, play, toggleFavorite, pick } from '../lib/state.svelte.js';
+  import { openGame, S, play, toggleFavorite, pick, api } from '../lib/state.svelte.js';
   import { hours, played, ago, bytes } from '../lib/util.js';
   import Cover from './Cover.svelte';
   import Icon from './Icon.svelte';
-  let { g, i = 0, wide = false } = $props();
+  import GameCollections from './GameCollections.svelte';
+  let { g, i = 0, wide = false, compact = false, list = false } = $props();
   const live = $derived(S.running && S.running.id === g.id);
   const fav = $derived(S.favorites.includes(g.id));
   const sel = $derived(S.sel.includes(g.id)), prog = $derived(S.progress[g.id]);
@@ -12,13 +13,21 @@
   let card = $state(null);
   const open = (e) => { if (e && (e.ctrlKey || e.metaKey || e.shiftKey || S.sel.length)) { e.preventDefault(); pick(g.id, e); } else openGame(g.id, card && card.querySelector('.art')); };
   const key = (e) => { if (e.target !== e.currentTarget) return; if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } };
+  async function startFromList(e) {
+    e.stopPropagation();
+    if (g.installed) return play(g);
+    if (g.original) { await api('originals:install',g.id); return; }
+    if (g.epic) { S.epicInstall=g.id; return; }
+    if (!g.nonSteam) await api('game:steamAction',{id:g.id,action:'install'});
+  }
   const last = $derived(g.lastPlayed ? 'Last played ' + ago(g.lastPlayed).toLowerCase() : 'Never played');
 </script>
 
 <!-- a game in the library: a plain cover (2:3, or the 460:215 header), its name, and what you need to scan: installed or not, play time, last played -->
-<div bind:this={card} data-game={g.id} class="gc rise" class:wide class:sel class:off={!g.installed && !g.original} role="button" tabindex="0" style="--i:{Math.min(i, 14)}" onclick={(e) => open(e)} onkeydown={key} title={g.name}>
+<div bind:this={card} data-game={g.id} class="gc rise" class:compact class:wide class:sel class:off={!g.installed && !g.original} role="button" tabindex="0" style="--i:{Math.min(i, 14)}" onclick={(e) => open(e)} onkeydown={key} title={g.name}>
   <div class="art">
     <Cover {g} kind={wide ? 'header' : 'capsule'} />
+    {#if compact && !g.installed && !prog}<span class="uninstalled">Not installed</span>{/if}
     {#if sel}<span class="pickmark"><Icon name="check" size={15} stroke={3} /></span>{/if}
     {#if prog}<div class="prog"><i style="width:{Math.round(prog.p * 100)}%"></i></div>{/if}
     {#if live}<span class="live"><i></i>Playing</span>{/if}
@@ -27,12 +36,22 @@
       <button class="fav" class:on={fav} aria-label={fav ? 'Remove from favorites' : 'Add to favorites'} onclick={(e) => { e.stopPropagation(); toggleFavorite(g.id); }}><Icon name="star" size={16} /></button>
       {#if g.installed && !live}<button class="go" class:wait={!!prog} aria-label={prog ? 'Installing ' + g.name : 'Play ' + g.name} title={prog ? 'Installing...' : ''} disabled={!!S.running || !!prog} onclick={(e) => { e.stopPropagation(); play(g); }}><Icon name="play" size={18} /></button>{/if}
     </div>
+    {#if compact && !g.installed && !prog}
+      <button class="install-card" onclick={startFromList}><Icon name="download" size={14}/>Install</button>
+    {/if}
   </div>
+  {#if compact}
+    <div class="quick" onclick={e=>e.stopPropagation()} role="presentation">
+      <GameCollections id={g.id} compact/>
+      <button class="quick-fav" class:on={fav} aria-label={fav?'Remove from favorites':'Add to favorites'} onclick={e=>{e.stopPropagation();toggleFavorite(g.id)}}><Icon name="star" size={16}/></button>
+    </div>
+  {/if}
   <div class="meta">
     <div class="name ellipsis">{g.name}</div>
-    <div class="line">{#if prog}<span class="st on">{PL[prog.a] || 'Working'}{prog.a === 'downloading' || prog.a === 'installing' || prog.a === 'paused' ? ' ' + Math.round(prog.p * 100) + '%' : ''}</span>{:else}<span class="st" class:on={g.installed}>{g.installed ? 'Installed' : 'Not installed'}</span>{/if}<span class="dotsep">·</span><span>{played(g) ? hours(played(g)) + ' played' : 'No play time'}</span></div>
-    <div class="line faint">{last}{g.installed && g.size ? ' · ' + bytes(g.size) : ''}</div>
+    {#if !compact}<div class="line">{#if prog}<span class="st on">{PL[prog.a] || 'Working'}{prog.a === 'downloading' || prog.a === 'installing' || prog.a === 'paused' ? ' ' + Math.round(prog.p * 100) + '%' : ''}</span>{:else}<span class="st" class:on={g.installed}>{g.installed ? 'Installed' : 'Not installed'}</span>{/if}<span class="dotsep">·</span><span>{played(g) ? hours(played(g)) + ' played' : 'No play time'}</span></div>
+    <div class="line faint">{last}{g.installed && g.size ? ' · ' + bytes(g.size) : ''}</div>{/if}
   </div>
+  {#if list}<button class="list-action" disabled={!!prog || (!!S.running && g.installed)} onclick={startFromList}>{g.installed?'Play':'Install'}</button>{/if}
 </div>
 
 <style>
@@ -53,4 +72,25 @@
   .pickmark { position: absolute; left: 8px; top: 8px; z-index: 3; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; color: var(--accent-ink); background: var(--accent); }
   .prog { position: absolute; left: 0; right: 0; bottom: 0; height: 5px; background: rgba(0, 0, 0, 0.55); z-index: 2; } .prog i { display: block; height: 100%; background: var(--play); transition: width 1s linear; }
   .st { font-weight: 600; color: var(--faint); } .st.on { color: var(--good); } .dotsep { color: var(--faint); }
+
+  .list-action{margin-left:auto;padding:8px 16px;border:0;border-radius:999px;background:#fafafa;color:#111;font-weight:600}
+  .compact .art{border:0; border-radius:12px}
+  .compact .meta{padding:0;margin-top:10px}
+  .compact .name{font-size:13px;font-weight:500;line-height:20px}
+  .compact .uninstalled{position:absolute;top:10px;left:10px;background:#08090bc9;color:#e8bb50;padding:3px 8px;border-radius:6px;font-size:10px;font-weight:600}
+  .compact .acts{justify-content:flex-end;gap:6px}
+  .compact .acts button{border-radius:50%;background:#08090bc9}
+  .compact .star{top:10px;right:10px;left:auto;color:#e6b843}
+  .compact .star :global(path){fill:#e6b843}
+  .compact .install-card{position:absolute;bottom:10px;right:10px;display:flex;gap:6px;align-items:center;border:1px solid #ffffff33;border-radius:999px;padding:7px 12px;background:#09090bd9;color:#fff;font-size:11px;font-weight:600}
+  .compact .install-card:hover{background:#303236}
+  .compact .acts{opacity:0}.compact:hover .acts,.compact:focus-within .acts{opacity:1}
+  .compact.gc{position:relative}
+  .compact .acts .fav{display:none}
+  .compact .acts .go{background:#fafafa;color:#111;border:0;width:38px;height:38px}
+  .quick{position:absolute;right:8px;top:8px;display:flex;gap:6px;opacity:0;z-index:5;transition:opacity .2s}
+  .gc:hover .quick,.gc:focus-within .quick,.gc:has(.quick [aria-expanded=true]) .quick{opacity:1}
+  .gc:has(.quick [aria-expanded=true]){z-index:25}
+  .quick-fav{width:30px;height:30px;display:grid;place-items:center;border-radius:50%;background:#08090bd9;color:#eee}
+  .quick-fav:hover{background:#ffffff30}.quick-fav.on{color:#e6b843}.quick-fav.on :global(path){fill:currentColor}
 </style>

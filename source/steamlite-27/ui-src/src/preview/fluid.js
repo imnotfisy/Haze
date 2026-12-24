@@ -27,7 +27,6 @@ export function fluid(node) {
     e.preventDefault();
     const unit = e.deltaMode === 1 ? 40 : e.deltaMode === 2 ? node.clientHeight : 1, m = max();
     const cur = sp.settled ? node.scrollTop : sp.t;
-    if (node.__snap) { const t = node.__snap(e.deltaY * unit, cur); if (t !== null && t !== undefined) sp.to(t); return; }
     let t = cur + e.deltaY * unit;
     // past an end the wheel pulls less and less
     if (t < 0) t = Math.max(-240, cur < 0 ? cur + e.deltaY * unit * 0.3 : t * 0.5);

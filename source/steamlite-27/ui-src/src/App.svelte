@@ -25,8 +25,10 @@
   import Setup from './views/Setup.svelte';
   import Activity from './views/Activity.svelte';
   import Home from './views/Home.svelte';
-  import Library from './views/KuroLibrary.svelte';
-  import GamePage from './views/KuroGamePage.svelte';
+  import Library from './views/Library.svelte';
+  import PerformanceLibrary from './views/PerformanceLibrary.svelte';
+  import PerformanceGamePage from './views/PerformanceGamePage.svelte';
+  import GamePage from './views/GamePage.svelte';
   import News from './views/News.svelte';
   import Profile from './views/Profile.svelte';
   
@@ -97,7 +99,7 @@
   }
   const centre = () => ({ left: innerWidth / 2 - 160, top: innerHeight / 2 - 50, width: 320, height: 100 });
   const views = { home: Home, library: Library, activity: Activity, game: GamePage, news: News, profile: Profile, downloads: Downloads, store: Store, player: Player, settings: Settings, account: Account };
-  const View = $derived(views[S.view] || Home);
+  const View = $derived(S.settings.performanceMode && S.view==='library' ? PerformanceLibrary : S.settings.performanceMode && S.view==='game' ? PerformanceGamePage : views[S.view] || Home);
   $effect(() => { if (S.ready && (S.settings.splash === false || S.settings.performanceMode) && splash) splash = false; });
   $effect(() => { if (S.view !== 'home' && S.view !== 'game') resetGlow(); });
   // the page you were on is remembered, for "Open on: Last page"

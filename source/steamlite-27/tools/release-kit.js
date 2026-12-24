@@ -7,7 +7,8 @@
 const fs = require('fs'), path = require('path');
 const root = path.join(__dirname, '..');
 const pkgVer = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8')).version, channel = JSON.parse(fs.readFileSync(path.join(root, 'core', 'package.json'), 'utf8')).channel, ver = pkgVer + (channel === 'beta' ? '-beta.1' : '');
-const built = path.join(root, 'src-tauri', 'target', 'release', 'bundle', 'nsis', `Haze_${JSON.parse(fs.readFileSync(path.join(root, 'src-tauri', 'tauri.conf.json'), 'utf8')).version}_x64-setup.exe`);
+const target = process.env.CARGO_TARGET_DIR || path.join(root, 'src-tauri', 'target');
+const built = path.join(target, 'release', 'bundle', 'nsis', `Haze_${JSON.parse(fs.readFileSync(path.join(root, 'src-tauri', 'tauri.conf.json'), 'utf8')).version}_x64-setup.exe`);
 if (!fs.existsSync(built)) { console.error('Build the installer first (npx tauri build):', built); process.exit(1); }
 const out = path.join(root, '..', 'release-kit-' + ver); fs.mkdirSync(out, { recursive: true });
 const wrapped = path.join(root, 'setup', 'target', 'release', 'steamlite-setup.exe');   // the modern Setup window (node tools/build-setup.js), used when it was built after the installer
@@ -16,7 +17,10 @@ const name = `Haze.Setup.${ver}.exe`; fs.copyFileSync(useWrap ? wrapped : built,
 console.log(useWrap ? 'using the modern Setup window' : 'using the plain installer');
 const beta = /beta/i.test(ver);
 const notes = fs.readFileSync(path.join(root, 'CHANGELOG.md'), 'utf8').replace(/\r\n/g, '\n').split(/\n# /)[0].replace(/^# .*\n+/, '').trim();
-const manifest = { version: ver, downloadUrl: `https://github.com/imnotfisy/SteamLite/releases/download/v${ver}/${name}`, notes };
-fs.writeFileSync(path.join(out, beta ? 'version-beta.json' : 'version.json'), JSON.stringify(manifest, null, 2));
+const manifest = { version: ver, downloadUrl: `https://github.com/imnotfisy/Haze/releases/download/v${ver}/${name}`, notes };
+const manifestPath = path.join(out, beta ? 'version-beta.json' : 'version.json');
+fs.writeFileSync(manifestPath, JSON.stringify(manifest, null, 2));
+const signed = require('child_process').spawnSync(process.execPath, [path.join(root, 'tools', 'sign-manifest.js'), manifestPath, 'installer'], { stdio: 'inherit' });
+if (signed.status !== 0) { console.error('Release manifest signing failed'); process.exit(1); }
 fs.writeFileSync(path.join(out, `RELEASE-NOTES-${ver}.md`), `# Haze ${ver}\n\n${notes}\n`);
 console.log('release kit ready:', out); console.log(fs.readdirSync(out).join('\n'));

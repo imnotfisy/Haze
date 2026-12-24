@@ -78,7 +78,7 @@ export function openGame(id, from) {
   S.calmView = '';
   S.view = 'game'; S.gameId = String(id);
   if (ghost) tick().then(() => requestAnimationFrame(() => {
-    const dest = S.view === 'game' && S.gameId === String(id) && document.querySelector('.kuro-ui img');
+    const dest = S.view === 'game' && S.gameId === String(id) && document.querySelector('.native-detail .wordmark img');
     if (!dest) { ghost.remove(); return; }
     const d = dest.getBoundingClientRect();
     const a = ghost.animate([{transform:'none',opacity:1},{transform:'translate('+(d.left-rect.left)+'px,'+(d.top-rect.top)+'px) scale('+d.width/rect.width+','+d.height/rect.height+')',opacity:0}],

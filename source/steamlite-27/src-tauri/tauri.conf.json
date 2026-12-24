@@ -27,7 +27,10 @@
     "resources": {
       "../core/": "core/",
       "bin/node.exe": "node.exe",
-      "bin/SteamLite.exe": "SteamLite.exe"
+      "bin/SteamLite.exe": "SteamLite.exe",
+      "../LICENSE": "LICENSE",
+      "../THIRD_PARTY_NOTICES.md": "THIRD_PARTY_NOTICES.md",
+      "../third-party-licenses/": "third-party-licenses/"
     },
     "windows": {
       "nsis": {

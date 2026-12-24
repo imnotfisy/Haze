@@ -143,4 +143,4 @@ SteamLite deliberately stays small and fast — features are chosen carefully, a
 
 ## License
 
-By contributing, you agree that your contributions will be licensed under the [MIT License](LICENSE) that covers this project.
+By contributing, you agree that your contributions will be licensed under the [Haze Personal Use Licence](LICENSE). You also grant the Haze maintainers permission to use, modify and distribute your contributions as part of Haze.

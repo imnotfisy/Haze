@@ -7,7 +7,7 @@ const store = require('./store'), steam = require('./steam'), account = require(
 // "channel": "beta" in core/package.json marks a pre-release build: it is shown as 26.11.beta and counts as older than the final 26.11
 const BETA = (() => { try { return require('./package.json').channel === 'beta'; } catch (e) { return false; } })();
 // the shell passes its 3-part version (Windows and Cargo need that); a 4-part hotfix number like 26.11.4.1 lives in core/package.json
-const VERSION = (() => { const s = process.env.SL_VERSION || '0.0.0'; try { const p = require('./package.json').version; if (p && p.startsWith(s) && /^\d+(\.\d+){2,3}$/.test(p)) return p + (BETA ? '-beta' : ''); } catch (e) { } return s + (BETA ? '-beta' : ''); })();
+const VERSION = (() => { const s = process.env.SL_VERSION || '0.0.0'; try { const p = require('./package.json').version; if (p && p.startsWith(s) && /^\d+(\.\d+){2,3}-beta(?:\.\d+)?$/i.test(p) && BETA) return p; if (p && p.startsWith(s) && /^\d+(\.\d+){2,3}$/.test(p)) return p + (BETA ? '-beta' : ''); } catch (e) { } return s + (BETA ? '-beta' : ''); })();
 const display = (v) => String(v).replace(/[.-]?beta.*$/i, '').replace(/\.0$/, '') + (/beta/i.test(String(v)) ? '.beta' : '');   // 26.11.0 is shown as 26.11
 const handlers = new Map();
 const on = (ch, fn) => handlers.set(ch, fn);

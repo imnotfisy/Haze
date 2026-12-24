@@ -14,4 +14,6 @@ for (const n of ['preview.js', 'preview.css']) {
 const ver = process.argv[2] || '27.1-preview.1';
 fs.writeFileSync(path.join(out, 'manifest.json'), JSON.stringify({ version: ver, size: files.reduce((a, f) => a + f.size, 0), files }, null, 2));
 fs.rmSync(tmp, { recursive: true, force: true });
+const sign = spawnSync(process.execPath, [path.join(root, 'tools', 'sign-manifest.js'), path.join(out, 'manifest.json'), 'ui-preview'], { stdio: 'inherit' });
+if (sign.status !== 0) { console.error('preview signing failed'); process.exit(1); }
 console.log('preview ' + ver + ': ' + files.map((f) => f.name + ' ' + (f.size / 1024).toFixed(0) + ' KB').join(', ') + ' -> ' + out);

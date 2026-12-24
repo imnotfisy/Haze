@@ -79,13 +79,13 @@ export function installClickFx() {
 
 // smooth wheel scrolling: the page eases toward where the wheel points (like a spring) instead of jumping a notch at a time
 export function smooth(node) {
-  let target = node.scrollTop, raf = 0, last = 0;
+  let target = node.scrollTop, raf = 0, last = 0, written = node.scrollTop;
   const off = () => still() || document.documentElement.dataset.gaming === '1';
   const inner = (el) => { for (; el && el !== node; el = el.parentElement) { if (el.tagName === 'TEXTAREA') return true; const o = getComputedStyle(el).overflowY; if ((o === 'auto' || o === 'scroll') && el.scrollHeight > el.clientHeight) return true; } return false; };
   // Keep fractional progress. Rounded scrollTop can otherwise keep the spring
   // a few pixels from its destination and schedule frames indefinitely.
   let position = target;
-  const stop = () => { cancelAnimationFrame(raf); raf = 0; target = position = node.scrollTop; };
+  const stop = () => { cancelAnimationFrame(raf); raf = 0; target = position = written = node.scrollTop; };
   const step = t => {
     if (off() || document.hidden) return stop();
     const dt = Math.max(1, Math.min(50, t - last));
@@ -94,6 +94,7 @@ export function smooth(node) {
     position += (target - position) * (1 - Math.exp(-dt / 62));
     if (Math.abs(target - position) < .55) { node.scrollTop = target; return stop(); }
     node.scrollTop = position;
+    written = node.scrollTop;
     raf = requestAnimationFrame(step);
   };
   const wheel = (e) => {
@@ -101,11 +102,14 @@ export function smooth(node) {
     e.preventDefault();
     const unit = e.deltaMode === 1 ? 40 : e.deltaMode === 2 ? node.clientHeight : 1;
     if (!raf) position = target = node.scrollTop;
-    if (node.__snap) { const t = node.__snap(e.deltaY * unit, target); if (t !== null && t !== undefined) { target = t; if (!raf) { last = performance.now(); raf = requestAnimationFrame(step); } } return; }       // a page that scrolls row by row
     target = Math.max(0, Math.min(node.scrollHeight - node.clientHeight, target + e.deltaY * unit));
     if (!raf) { last = performance.now(); raf = requestAnimationFrame(step); }
   };
-  const sync = () => { if (!raf) position = target = node.scrollTop; };
+  const sync = () => {
+    // Native scrollbar, keyboard and programmatic scrolling take ownership immediately.
+    if (raf && Math.abs(node.scrollTop - written) > 1.5) return stop();
+    if (!raf) position = target = written = node.scrollTop;
+  };
   // a new page starts at the top: any scroll still gliding toward its old place is dropped, so it cannot carry over to the new page
   const reset = () => { node.scrollTop = 0; stop(); };
   node.addEventListener('pointerdown', stop, true);

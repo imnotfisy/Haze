@@ -7,6 +7,8 @@
   import { S, api, toast, openGame, loadLibrary, remember, bulk, saveCollections } from '../lib/state.svelte.js';
   import { played, bytes } from '../lib/util.js';
   import GameCard from '../parts/GameCard.svelte';
+  import LibraryRow from '../parts/LibraryRow.svelte';
+  import SpotlightHero from '../parts/SpotlightHero.svelte';
   import Cover from '../parts/Cover.svelte';
   import PlayButton from '../parts/PlayButton.svelte';
   import { toggleFavorite } from '../lib/state.svelte.js';
@@ -15,18 +17,36 @@
   import Icon from '../parts/Icon.svelte';
   import Seg from '../parts/Seg.svelte';
 
-  import { still } from '../lib/motion.js';
   let box = $state(null);
+  let layout = $state('grid');
+  try { layout = localStorage.getItem('haze-library-layout') || 'grid'; } catch {}
+  let grouped = $state(false);
+  try { grouped = localStorage.getItem('haze-library-grouped') === '1' || layout === 'rows'; } catch {}
+  if (layout === 'rows') layout = 'list';
+  $effect(()=>{try{localStorage.setItem('haze-library-grouped',grouped?'1':'0')}catch{}});
+  $effect(()=>{try{localStorage.setItem('haze-library-layout',layout)}catch{}});
   // ---- only the rows on screen (and a few above and below) are drawn, so a library of any size stays quick ----
-  const GAPX = 20, GAPY = 26;
+  const GAPX = 24, GAPY = 26;
   let wrap = $state(null), W = $state(900), VH = $state(700), ST = $state(0), GT = $state(0), cardH = $state(0);
-  const colCount = $derived(Math.max(1, Math.floor((W + GAPX) / (size + GAPX))));
+  const colCount = $derived(layout === "list" ? 1 : Math.max(1, Math.floor((W + GAPX) / (size + GAPX))));
   const cardW = $derived((W - (colCount - 1) * GAPX) / colCount);
   const rowH = $derived((cardH || cardW * 1.5 + 78) + GAPY);
   const CAP = 500;
   let shown = $state(CAP);
   $effect(() => { filter; sort; q; shown = CAP; });                                      // a new view starts with the first 500 again
   const part = $derived(list.length > shown ? list.slice(0, shown) : list);
+  const groups = $derived.by(() => {
+    if (!grouped) return [];
+    const assigned = new Set(), result = [];
+    for (const name of cols) {
+      const ids = new Set((S.collections[name] || []).map(String));
+      const games = part.filter(g => ids.has(String(g.id)));
+      if (games.length) { result.push({name,games}); games.forEach(g=>assigned.add(g.id)); }
+    }
+    const rest = part.filter(g=>!assigned.has(g.id));
+    if (rest.length) result.push({name:'Uncategorized',games:rest});
+    return result;
+  });
   const totalRows = $derived(Math.ceil(part.length / colCount));
   const startRow = $derived(Math.max(0, Math.floor((ST - GT) / rowH) - 3));
   const endRow = $derived(Math.min(totalRows, Math.ceil((ST + VH - GT) / rowH) + 3));
@@ -37,39 +57,29 @@
   // the height of a card is measured once it is drawn (the row height follows it)
   $effect(() => { slice.length; size; colCount; const w = wrap; if (!w) return; tick().then(() => { const c = w.querySelector('.gc'); const h = c && c.parentElement ? Math.round(c.parentElement.getBoundingClientRect().height) : 0; if (h && Math.abs(h - untrack(() => cardH)) > 1) cardH = h; }); });
 
-  // the games scroll one row at a time: the wheel moves to the next row, and a scroll that stops in between settles on the nearest row
+  // Track the viewport for virtualization without intercepting or snapping scroll input.
   onMount(() => {
     const m = document.querySelector('main'); if (!m) return;
-    let acc = 0, accT = 0, lastMove = 0, idle = 0, raf = 0;
-    const head = () => (m.querySelector('.phead') || {}).offsetHeight || 0, maxTop = () => Math.max(0, m.scrollHeight - m.clientHeight);
+    let raf = 0;
     measureNow = () => {
       ST = m.scrollTop; VH = m.clientHeight;
       if (wrap) { W = wrap.clientWidth; const st = m.querySelector('.stretch'); if (!(st && (st.style.transform || st.style.getPropertyValue('--pull')))) GT = wrap.getBoundingClientRect().top - m.getBoundingClientRect().top + m.scrollTop; }
     };
     const soon = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; measureNow(); }); };
-    const stopFor = (r) => { const p = Math.round(GT + r * rowH - head() - 14); return Math.max(0, Math.min(maxTop(), p < 8 ? 0 : p)); };
-    m.__snap = (d, cur) => {
-      const now = performance.now(); acc = (now - accT > 200 ? 0 : acc) + d; accT = now;
-      if (Math.abs(acc) < 30 || now - lastMove < 130) return null;
-      const dir = acc > 0 ? 1 : -1; acc = 0;
-      const rf = (cur + head() + 14 - GT) / rowH, r = dir > 0 ? Math.floor(rf + 0.02) + 1 : Math.ceil(rf - 0.02) - 1;
-      let t = r < 0 ? 0 : stopFor(r); if (dir > 0 && t <= cur + 3) return null; if (dir < 0 && t >= cur - 3) { if (cur > 3 && r <= 0) t = 0; else return null; }
-      lastMove = now; return t;
-    };
-    const settle = () => { clearTimeout(idle); if (!wrap || still()) return; idle = setTimeout(() => { const rf = (m.scrollTop + head() + 14 - GT) / rowH, near = [0, stopFor(Math.max(0, Math.round(rf))), maxTop()]; let b = near[0]; for (const x of near) if (Math.abs(x - m.scrollTop) < Math.abs(b - m.scrollTop)) b = x; if (Math.abs(b - m.scrollTop) > 3) m.scrollTo({ top: b, behavior: 'smooth' }); }, 220); };
-    const onScroll = () => { soon(); settle(); };
+    const onScroll = () => soon();
     m.addEventListener('scroll', onScroll, { passive: true });
     const ro = new ResizeObserver(soon); ro.observe(m); if (wrap) ro.observe(wrap);
     window.addEventListener('resize', soon); measureNow();
-    return () => { delete m.__snap; clearTimeout(idle); cancelAnimationFrame(raf); ro.disconnect(); window.removeEventListener('resize', soon); m.removeEventListener('scroll', onScroll); };
+    return () => { cancelAnimationFrame(raf); ro.disconnect(); window.removeEventListener('resize', soon); m.removeEventListener('scroll', onScroll); };
   });
   $effect(() => { if (S.focusSearch && box) { box.focus(); box.select(); S.focusSearch = false; } });
   let q = $state(''), filter = $state(S.ui.filter || 'all'), sort = $state(S.ui.sort || S.settings.defaultSort || 'recent'), adding = $state(false), spin = $state(false);
-  let size = $state(Number((() => { try { return localStorage.getItem('sl-size'); } catch (e) { return null; } })()) || (S.mod && S.mod.layout && S.mod.layout.library && S.mod.layout.library.coverSize) || 176);
+  let size = $state(Number((() => { try { return localStorage.getItem('sl-size'); } catch (e) { return null; } })()) || (S.mod && S.mod.layout && S.mod.layout.library && S.mod.layout.library.coverSize) || 150);
   $effect(() => { try { localStorage.setItem('sl-size', String(size)); } catch (e) { } });
   const cols = $derived(Object.keys(S.collections));
   const list = $derived.by(() => {
     let l = S.games.filter((g) => (filter === 'hidden' ? S.hidden.includes(g.id) : !S.hidden.includes(g.id)));
+    if (filter === 'steam') l = l.filter(g => !g.nonSteam && !g.original && !g.epic && !g.launcher);
     if (filter === 'installed') l = l.filter((g) => g.installed);
     else if (filter === 'originals') l = l.filter((g) => g.original);
     else if (filter === 'favorites') l = l.filter((g) => S.favorites.includes(g.id));
@@ -151,75 +161,46 @@
 {#if pickCol}<CollectionPicker name={pickCol} onclose={() => (pickCol = '')} />{/if}
 <svelte:window onpointerdown={away} onkeydown={(e) => e.key === 'Escape' && (fmenu = false)} />
 <div class="page library-page">
-  {#if featured}
-    <section class="libhero" aria-label="Featured library game">
-      {#key featured.id}
-        <div class="libart"><Cover g={featured} kind="hero"/></div>
-      {/key}
-      <div class="libshade"></div>
-      <div class="libcopy">
-        <h1>{featured.name}</h1>
-        <div class="libmeta">{featured.original ? featured.owner : featured.epic ? 'Epic Games' : featured.launcherName || (featured.nonSteam ? 'Local game' : 'Steam')} <i></i> {played(featured) ? Math.round(played(featured)/3600) + ' h played' : 'No play time'}</div>
-        <div class="libactions">
-          <PlayButton g={featured} installLabel="View game" onInstall={() => openGame(featured.id)}/>
-          <button class="btn" onclick={() => openGame(featured.id)}>View details</button>
-          <button class="btn icon" aria-label="Toggle favorite" onclick={() => toggleFavorite(featured.id)}><Icon name="star" size={18}/></button>
-        </div>
+  {#if featured}<SpotlightHero game={featured} mode="library" onInstall={async()=>{
+    if (featured.original) { const r=await api('originals:install',featured.id); if (!r?.ok) toast(r?.error || 'Could not install this game.','bad'); }
+    else if (featured.epic) S.epicInstall=featured.id;
+    else if (featured.nonSteam || featured.launcher) openGame(featured.id);
+    else await api('game:steamAction',{id:featured.id,action:'install'});
+  }} />{/if}
+  <div class="native-tools">
+    <div class="native-filters">
+      {#each [['all','All'],['favorites','Favorites'],['steam','Steam'],...(hasEpic ? [['epic','Epic']] : []),...(S.games.some(g=>g.original) ? [['originals','Haze Originals']] : [])] as [id,label]}
+        <button class:active={filter===id} onclick={()=>filter=id}>{label}<small>{id==='steam' ? S.games.filter(g=>!g.nonSteam&&!g.epic&&!g.original&&!g.launcher&&!S.hidden.includes(g.id)).length : count(id)}</small></button>
+      {/each}
+      <div class="fwrap">
+        <button class="morefilter" aria-label="More library filters" onclick={()=>fmenu=!fmenu}><Icon name="plus" size={14}/><small>{cols.length + (S.games.some(g=>g.original)?1:0) || 1}</small></button>
+        {#if fmenu}<div class="native-menu">
+          {#each VIEWS as [id,label]}<button onclick={()=>{filter=id;fmenu=false}}>{label}</button>{/each}
+          {#each cols as c}<button onclick={()=>{filter='c:'+c;fmenu=false}}>{c}</button>{/each}
+          <button onclick={()=>{mk=true;fmenu=false}}>New collection</button>
+        </div>{/if}
       </div>
-    </section>
-  {/if}
-  <div class="phead">
-  <div class="head rise" style="--i:0">
-    <div><h1 class="title">Your library <span class="count">{list.length} {list.length === 1 ? 'game' : 'games'}</span></h1>{#if storageLine}<div class="stor faint">{storageLine}</div>{/if}</div>
-    <div class="row">
-      <button class="btn" onclick={pick} title="Opens a random installed game from this view"><Icon name="shuffle" size={18} />Random game</button>
-      <button class="btn" onclick={() => (adding = true)}><Icon name="plusbox" size={18} />Add game</button>
-      <button class="btn icon" aria-label="Refresh library" onclick={refresh}><span class:spin><Icon name="reload" size={18} /></span></button>
+    </div>
+    <div class="native-controls">
+      <label class="native-search"><Icon name="search" size={15}/><input placeholder="Search..." data-library-search aria-label="Search your library" bind:this={box} bind:value={q}/></label>
+      <div class="native-seg">
+        {#each [['recent','Recent'],['played','Time'],['name','A–Z'],['size','Size']] as [id,label]}<button class:active={sort===id} onclick={()=>sort=id}>{label}</button>{/each}
+      </div>
+      <div class="native-seg layout-switch">
+        {#each [['grid','grid'],['list','list']] as [id,icon]}<button class:active={layout===id} aria-label={id+' view'} title={id[0].toUpperCase()+id.slice(1)+' view'} onclick={()=>{layout=id;cardH=0}}><Icon name={icon} size={16}/></button>{/each}
+        <button class:active={grouped} aria-label="Group by collection" aria-pressed={grouped} title="Group by collection" onclick={()=>grouped=!grouped}><Icon name="rows" size={16}/></button>
+      </div>
+      <button class="native-icon" aria-label="Refresh library" onclick={refresh}><Icon name="reload" size={16}/></button>
+      <button class="native-icon" aria-label="Add game" onclick={()=>adding=true}><Icon name="plus" size={16}/></button>
     </div>
   </div>
-
-  <div class="bar glass rise" style="--i:1">
-    <div class="search"><Icon name="search" size={18} /><input placeholder="Search games (press /)" aria-label="Search your library" bind:this={box} bind:value={q} onkeydown={(e) => { if (e.key === 'Escape') { q = ''; box.blur(); } }} /></div>
-    <div class="fwrap">
-      <button class="btn fbtn" class:open={fmenu} aria-haspopup="true" aria-expanded={fmenu} onclick={() => (fmenu = !fmenu)}><Icon name="sliders" size={17} />Filters<span class="cur">{(sorts.find((x) => x[0] === sort) || [])[1]}</span></button>
-      {#if fmenu}
-        <div class="fmenu glass" role="menu" transition:fly={{ y: -10, duration: 260, easing: expoOut }}>
-          <div class="fh">Sort by</div>
-          {#each sorts as [v, name]}<button class="fi" class:on={sort === v} role="menuitemradio" aria-checked={sort === v} onclick={() => { sort = v; }}><span class="ck">{#if sort === v}<Icon name="check" size={15} stroke={3} />{/if}</span>{name}</button>{/each}
-          <div class="sep"></div>
-          <div class="fh">Cover size</div>
-          <label class="size" title="Cover size"><Icon name="grid" size={16} /><input type="range" min="130" max="260" step="2" bind:value={size} style="--p:{((size - 130) / 130) * 100}%" aria-label="Cover size" /></label>
-        </div>
-      {/if}
-    </div>
-  </div>
-  <div class="views rise" style="--i:2">
-    <div class="vt">
-      {#each VIEWS as [id, label] (id)}<button class="v" class:on={filter === id} onclick={() => (filter = id)}>{label}<i>{count(id)}</i></button>{/each}
-    </div>
-    <span class="vsep" aria-hidden="true"></span>
-    <div class="cs">
-      {#each cols as c (c)}<button class="cp" class:on={filter === 'c:' + c} onclick={() => (filter = 'c:' + c)}>{c}<i>{count('c:' + c)}</i></button>{/each}
-      {#if mk}<input class="chipin" placeholder="Name it, then Enter" bind:value={mkName} use:focus onkeydown={(e) => { if (e.key === 'Enter') makeCol(); else if (e.key === 'Escape') { mk = false; mkName = ''; } }} onblur={makeCol} />{:else}<button class="cp new" onclick={() => (mk = true)}><Icon name="plus" size={14} stroke={2.4} />New</button>{/if}
-    </div>
-    {#if !S.sel.length}<span class="pickhint faint">Hold Ctrl or Shift and click games to pick several</span>{/if}
-  </div>
+  {#if mk}<div class="native-collection"><input placeholder="Collection name" bind:value={mkName} use:focus onkeydown={e=>{if(e.key==='Enter')makeCol();else if(e.key==='Escape'){mk=false;mkName=''}}} onblur={makeCol}/></div>{/if}
   {#if filter.startsWith('c:')}
-    {@const cn = filter.slice(2)}
-    <div class="strip" transition:slide={{ duration: 320, easing: expoOut }}>
-      <div class="sn">
-        {#if ren !== null}<input class="rin" bind:value={ren} use:focus onkeydown={(e) => { if (e.key === 'Enter') renameCol(cn); else if (e.key === 'Escape') ren = null; }} onblur={() => renameCol(cn)} />{:else}<b>{cn}</b>{/if}
-        <span class="faint">{count(filter)} {count(filter) === 1 ? 'game' : 'games'}</span>
-      </div>
-      <div class="sa">
-        <button class="btn primary" onclick={() => (pickCol = cn)}><Icon name="plus" size={16} stroke={2.4} />Add games</button>
-        <button class="btn" onclick={() => (ren = cn)}>Rename</button>
-        <button class="btn danger" title="The games stay in your library" onclick={() => dropCol(cn)}>Delete</button>
-      </div>
+    {@const cn=filter.slice(2)}
+    <div class="strip"><div class="sn">{#if ren!==null}<input bind:value={ren} onkeydown={e=>e.key==='Enter'&&renameCol(cn)} onblur={()=>renameCol(cn)}/>{:else}<b>{cn}</b>{/if}</div>
+      <div class="sa"><button class="btn" onclick={()=>pickCol=cn}>Add games</button><button class="btn" onclick={()=>ren=cn}>Rename</button><button class="btn" onclick={()=>dropCol(cn)}>Delete</button></div>
     </div>
   {/if}
-  </div>
-
   {#if S.libLoading && !S.games.length}
     <div class="loading" role="status"><span class="spinner"></span>Loading your library from Steam...</div>
     <div class="grid" style="--size:{size}px">{#each Array(12) as _}<div class="skel" style="aspect-ratio:2/3"></div>{/each}</div>
@@ -230,8 +211,20 @@
       <div class="row"><button class="btn primary" onclick={() => open('https://steamcommunity.com/my/edit/settings?tab=privacy')}>Open Steam privacy settings</button><button class="btn" onclick={refresh}>Refresh library</button></div></div>
   {:else if !list.length}
     <div class="none"><Icon name="search" size={30} /><h3>{q ? 'No games match "' + q + '"' : 'No games in this view'}</h3><p class="muted">{q ? 'Check the spelling, or search with fewer words.' : filter.startsWith('c:') ? 'This collection is empty. Choose which games go in it.' : 'Try a different filter.'}</p><div class="row">{#if filter.startsWith('c:') && !q}<button class="btn primary" onclick={() => (pickCol = filter.slice(2))}><Icon name="plus" size={16} stroke={2.4} />Add games</button>{/if}<button class="btn" onclick={clear}>Show all games</button></div></div>
+  {:else if layout==='list' || grouped}
+    {#if layout==='list'}<div class="row-head"><span>Game</span><span>Last played</span><span>Playtime</span><span>Size</span><span></span></div>{/if}
+    {#each grouped ? groups : [{name:'',games:part}] as section (section.name)}
+      {#if grouped}<h3 class="group-title">{section.name} <small>{section.games.length}</small></h3>{/if}
+      {#if layout==='list'}
+        <div class="row-list">{#each section.games as g (g.id)}<LibraryRow {g} onpreview={previewGame}/>{/each}</div>
+      {:else}
+        <div class="grid grouped-grid" style="--size:{size}px;grid-template-columns:repeat(auto-fill,minmax({size}px,1fr))">
+          {#each section.games as g,i (g.id)}<div role="presentation" onpointerenter={()=>previewGame(g.id)} onpointerleave={()=>clearTimeout(featureTimer)}><GameCard {g} {i} compact/></div>{/each}
+        </div>
+      {/if}
+    {/each}
   {:else}
-    {#key filter + sort}<div class="vwrap" bind:this={wrap}><div class="grid" style="--size:{size}px; grid-template-columns: repeat({colCount}, minmax(0, 1fr)); padding-top:{startRow * rowH}px; padding-bottom:{Math.max(0, totalRows - endRow) * rowH}px">{#each slice as g, k (g.id)}<div role="presentation" onpointerenter={() => previewGame(g.id)} onpointerleave={() => clearTimeout(featureTimer)} onfocusin={() => previewGame(g.id)} animate:flip={{ duration: list.length > 400 ? 0 : 400 }}><GameCard {g} i={k} /></div>{/each}</div></div>{/key}
+    {#key filter + sort}<div class="vwrap" bind:this={wrap}><div class="grid" class:list-layout={layout==='list'} class:rows-layout={layout==='rows'} style="--size:{size}px; grid-template-columns: repeat({colCount}, minmax(0, 1fr)); padding-top:{startRow * rowH}px; padding-bottom:{Math.max(0, totalRows - endRow) * rowH}px">{#each slice as g, k (g.id)}<div role="presentation" onpointerenter={() => previewGame(g.id)} onpointerleave={() => clearTimeout(featureTimer)} onfocusin={() => previewGame(g.id)} animate:flip={{ duration: list.length > 400 ? 0 : 400 }}><GameCard {g} i={k} compact list={layout==='list'} /></div>{/each}</div></div>{/key}
   {/if}
 </div>
 {#if S.sel.length}
@@ -303,4 +296,38 @@
   .libactions :global(.btn) { border-radius:999px; }
   .library-page .phead { top:70px; }
   .views .v,.views .cp { border-radius:999px; }
+
+  .library-page{padding-top:0;max-width:none;background:#09090b}
+  .native-tools,.native-filters,.native-controls,.native-seg,.native-search{display:flex;align-items:center}
+  .native-tools{justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 0;position:relative;z-index:5}
+  .native-filters,.native-controls{gap:8px;flex-wrap:wrap}
+  .native-filters>button,.morefilter,.native-seg button,.native-icon{border:0;background:#08090bbd;color:#ddd;border-radius:999px;cursor:pointer;font-size:12px;font-weight:600;height:32px;padding:0 14px}
+  .native-filters small{margin-left:5px;color:#aaa;font-size:12px}
+  .morefilter{display:flex;align-items:center;gap:3px;padding:0 10px}
+  .native-filters button.active,.native-seg button.active{background:#fafafa;color:#111}
+  .native-filters button.active small{color:#555}
+  .native-controls{margin-left:auto}
+  .native-search{position:relative;border-radius:999px;background:#08090bbd;border:1px solid #ffffff12;color:#aaa;width:176px;height:32px;padding-left:11px}
+  .native-search input{border:0!important;background:transparent!important;box-shadow:none!important;width:100%;height:30px;padding:0 7px;font-size:12px}
+  .native-seg{gap:2px;border-radius:999px;background:#08090bbd;padding:2px}
+  .native-seg button{height:28px;padding:0 12px;background:transparent;font-weight:500}
+  .native-icon{width:36px;height:36px;padding:0;display:grid;place-items:center}
+  .native-tools button:hover{color:white;background:#303236}
+  .native-tools button.active:hover{color:#111;background:white}
+  .native-menu{position:absolute;top:36px;left:0;display:grid;min-width:150px;padding:6px;background:#202226;border:1px solid #ffffff20;border-radius:14px;z-index:10}
+  .native-menu button{padding:8px;text-align:left;border:0;background:transparent;color:white;border-radius:8px}
+  .native-menu button:hover{background:#ffffff18}
+  .native-collection{margin:8px 0}
+  .library-page .vwrap{padding-top:16px}
+  .library-page .grid{gap:26px 24px}
+  .layout-switch button{width:32px;height:32px;padding:0;display:grid;place-items:center}
+  .list-layout :global(.gc.compact){display:flex;align-items:center;gap:16px}
+  .list-layout :global(.gc.compact .art){width:110px;flex:none;aspect-ratio:16/9}
+  .rows-layout :global(.gc.compact .art){aspect-ratio:16/9}
+  .list-layout{gap:12px!important}
+  .row-head{display:grid;grid-template-columns:minmax(160px,55%) 15% 12% 7% 1fr;padding:12px 12px 10px;color:#aaa;font-size:12px;font-weight:600}
+  .row-list{content-visibility:auto;contain-intrinsic-size:auto 500px}
+  .group-title{font-size:16px;margin:20px 12px 8px;color:#eee}
+  .group-title small{color:#999;font-weight:500;margin-left:4px}
+  .grouped-grid{margin:12px 0 26px}
 </style>

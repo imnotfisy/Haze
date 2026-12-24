@@ -5,7 +5,7 @@
   import { still, light } from '../lib/motion.js';
   import Icon from './Icon.svelte';
   import ZoomImage from './ZoomImage.svelte';
-  let { id, name, installed, launchOptions = true, previews = null } = $props();
+  let { id, name, installed, launchOptions = true, previews = null, onlaunch = () => {} } = $props();
   let opened = $state(false), loaded = $state(false);
   const label = previews ? 'Store previews' : 'Screenshots';
   let folder = $state(''), changing = $state(false), generation = $state(0);
@@ -204,7 +204,7 @@
   </section>
 {/if}
 {#if config}
-  <details class="launch">
+  <details class="launch" ontoggle={e=>onlaunch(e.currentTarget.open)}>
     <summary>Launch options <span>{config.exePath ? 'Direct' : 'Steam'}</span></summary>
     <p>Choose the game’s .exe to start it directly with Play. Some games still require Steam or open it automatically.</p>
     {#if config.exePath}<p class="path">{config.exePath}</p>{/if}

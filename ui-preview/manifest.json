@@ -1,16 +1,18 @@
 {
   "version": "27.1-preview.1",
-  "size": 604493,
+  "size": 810325,
   "files": [
     {
       "name": "preview.js",
-      "sha256": "9f9b06fdad641715a00ad5f99320f56632f06e7631cc296d70df51bd4e25455e",
-      "size": 474119
+      "sha256": "8e08b2bfa8555b912c26ff5e8aeca5a9f8131b7a0c0d040a671418134ed99a64",
+      "size": 615107
     },
     {
       "name": "preview.css",
-      "sha256": "a619f86f45e6d54f8cc1ea85b66af6d52d3f32212aa7000fb3fc9b7ff6c949f7",
-      "size": 130374
+      "sha256": "886bdf239af849af4db85669393032f3e5016602dfe4a56226ae70c2d6527284",
+      "size": 195218
     }
-  ]
+  ],
+  "purpose": "ui-preview",
+  "signature": "KPr597wcCvIJKAr8c7D/LeJbbLNYde1HdGtsy44/HifcXA90TZdZX6aEQYiEUXlZuJ3EcphI27F4NrOE20qhDA=="
 }

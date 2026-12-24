@@ -1,5 +1,6 @@
 <script>
-  import KuroSurface from '../parts/KuroSurface.svelte';
+  import SpotlightHero from '../parts/SpotlightHero.svelte';
+  import SpotlightRail from '../parts/SpotlightRail.svelte';
   import { onMount } from 'svelte';
   import { S, api, go, loadLibrary } from '../lib/state.svelte.js';
   import { played, date } from '../lib/util.js';
@@ -48,7 +49,8 @@
       <div class="sech"><h2>Games</h2></div>
       <Shelf>{#each stage as g, i (g.id)}<GameCard {g} {i}/>{/each}</Shelf>
     {:else if !hiddenHome('hero')}
-      <KuroSurface games={stage} selectedId={hero?.id} onSelect={(id) => pick(stage.findIndex(g => g.id === id))} showShelf={!hiddenHome('recent')} onAdd={() => go('library')}/>
+      <SpotlightHero game={hero} mode="home" onInstall={() => hero?.epic ? (S.epicInstall=hero.id) : api('game:steamAction',{id:hero.id,action:'install'})}/>
+      {#if !hiddenHome('recent')}<SpotlightRail games={stage} selected={hero?.id} onSelect={id=>pick(stage.findIndex(g=>g.id===id))}/>{/if}
     {:else if !hiddenHome('recent')}
       <Shelf>{#each stage as g, i (g.id)}<GameCard {g} {i}/>{/each}</Shelf>
     {/if}

@@ -1,7 +1,8 @@
 <script>
+  import SpotlightHero from '../parts/SpotlightHero.svelte';
   import GameExtras from '../parts/GameExtras.svelte';
   import { magnet } from '../lib/magnet.js';
-  import { onMount } from 'svelte';
+  import { onMount, tick } from 'svelte';
   import { fly } from '../lib/motion.js';
   import { slide, fade } from 'svelte/transition';
   import { expoOut } from 'svelte/easing';
@@ -18,14 +19,15 @@
   const g = $derived(game(S.gameId));
   const live = $derived(S.running && g && S.running.id === g.id);
   const fav = $derived(g && S.favorites.includes(g.id));
+  let details = $state(null);
   let tab = $state('overview'), ach = $state(null), news = $state(null), notes = $state(''), cfg = $state({ args: '', exePath: '', admin: false });
-  let menu = $state(''), newCol = $state(''), saveT, tabs = $state([]);
+  let menu = $state(''), newCol = $state(''), saveT, tabs = $state([]), launchOpen = $state(false);
 
   onMount(async () => {
     if (!g) return;
     glowFor(g);
     notes = await api('game:notes', g.id); cfg = await api('game:config', g.id);
-    if (!g.nonSteam && !g.original && !g.epic && !g.launcher) { api('game:achievements', g.id).then((a) => (ach = a)); api('game:news', g.id).then((n) => (news = n)); }
+    if (!g.nonSteam && !g.original && !g.epic && !g.launcher) { api('game:storeDetails',g.id).then(d=>details=d).catch(()=>{}); api('game:achievements', g.id).then((a) => (ach = a)); api('game:news', g.id).then((n) => (news = n)); }
   });
   const saveNotes = () => { clearTimeout(saveT); saveT = setTimeout(() => api('game:saveNotes', { id: g.id, text: notes }), 600); };
   async function saveCfg() { await api('game:saveConfig', { id: g.id, ...cfg }); toast("Launch options saved."); }
@@ -61,47 +63,31 @@
   const TABS = $derived([['overview', 'Overview'], ...(g && !g.nonSteam && !g.original && !g.epic && !g.launcher ? [['ach', 'Achievements' + (ach && ach.length ? ' ' + done + '/' + ach.length : '')], ['news', 'News']] : []), ['col', 'Collections'], ['opt', 'Options']]);
   const ti = $derived(Math.max(0, TABS.findIndex((t) => t[0] === tab)));
   let tabEls = $state([]);
+  async function showCollections(){ tab='col'; await tick(); document.querySelector('.tabs')?.scrollIntoView({behavior:'smooth',block:'start'}); }
   const ind = $derived(tabEls[ti] ? { x: tabEls[ti].offsetLeft, w: tabEls[ti].offsetWidth } : { x: 0, w: 0 });
 </script>
 
 {#if !g}
   <div class="page">{#if S.settings.navigationLayout !== 'left'}<button class="btn" onclick={goBack}><Icon name="back" size={17} />Back</button>{/if}<p class="muted" style="margin-top:16px">That game is no longer in your library.</p></div>
 {:else}
-  {#if S.settings.navigationLayout !== 'left'}<div class="backbar"><button class="btn back glass" onclick={goBack}><Icon name="back" size={17} />Back</button></div>{/if}
-  <div class="hero">
-    <div class="bg" ><Cover {g} kind="hero" /></div>
-    <div class="shade"></div>
-  </div>
-  <div class="page body">
-    <div class="top">
-      <div class="cap" in:fly={{ y: 24, duration: 600, easing: expoOut }}><Cover {g} /></div>
-      <div class="grow info">
-        <div class="eyebrow st-line rise" class:ok={g.installed && !prog} style="--i:1"><i></i>{g.original ? g.owner : g.epic ? (prog ? 'Installing' : g.installed ? 'Epic Games' : 'Epic Games, not installed') : g.launcher ? g.launcherName : g.nonSteam ? 'Non-Steam game' : prog ? (g.installed ? 'Updating' : 'Installing') : g.installed ? 'Installed' : 'Not installed'}</div>
-        <h1 class="rise" style="--i:2">{g.name}</h1>
-        <div class="facts rise" style="--i:3"><span>{hours(played(g))} played</span><span>{g.lastPlayed ? 'Last played ' + ago(g.lastPlayed).toLowerCase() : 'Never played'}</span>{#if g.size}<span>{bytes(g.size)}</span>{/if}</div>
-        {#if prog}
-          <div class="dlp rise" style="--i:3">
-            <div class="dh"><b>{PL[prog.a] || 'Working'}</b><span class="dpc">{Math.round(prog.p * 100)}%</span></div>
-            <div class="dlbar" class:idle={!run}><i style="width:{Math.round(prog.p * 1000) / 10}%"></i></div>
-            <div class="dd"><span>{dl || (prog.a === 'waiting' ? 'It starts when Steam gets to it.' : prog.a === 'paused' ? 'Resume it in Steam.' : '')}</span><button class="dl" onclick={() => go('downloads')}>All downloads</button></div>
-          </div>
-        {/if}
-        <div class="row act rise" style="--i:4">
-          {#if originalBusy}
-            <button class="btn big" disabled>{S.originalProgress.phase === 'checking' ? 'Checking…' : S.originalProgress.phase === 'extracting' ? 'Extracting…' : 'Downloading ' + S.originalProgress.percent + '%'}</button>
-          {:else if g.original && !g.installed}
-            <button class="btn big primary" onclick={installOriginal}><Icon name="download" size={18} />Install</button>
-          {:else}
-            <PlayButton {g} onInstall={() => (g.epic ? (S.epicInstall = g.id) : steamAct('install'))} />
-          {/if}
-          {#if g.original && g.updateAvailable && !originalBusy}
-            <button class="btn" disabled={!!S.running} onclick={installOriginal}><Icon name="download" size={18} />Update to v{g.latestVersion}</button>
-          {/if}
-          <button class="btn icon" class:fav aria-label={fav ? 'Remove from favorites' : 'Add to favorites'} title="Favorite" onclick={() => toggleFavorite(g.id)}><Icon name="star" size={18} /></button>
-        </div>
+  <div class="page body native-detail">
+    <SpotlightHero game={g} mode="game" onInstall={()=>g.original ? installOriginal() : g.epic ? (S.epicInstall=g.id) : steamAct('install')} onCollections={showCollections}/>
+    <div class="detail-columns">
+      <div class="detail-main">
+        <GameExtras id={g.id} name={g.name} installed={g.installed} onlaunch={v=>launchOpen=v}/>
+        {#if details?.short_description}<section class="about-game"><h2>About</h2><p>{details.short_description}</p>
+          {#if details.release_date}<div class="faint">Release date · {details.release_date}</div>{/if}
+          {#if details.developers?.length}<div class="faint">Developer · {details.developers.join(', ')}</div>{/if}
+          {#if details.genres?.length}<div class="faint">{details.genres.join(' · ')}</div>{/if}
+        </section>{/if}
+        {#if details?.screenshots?.length}<GameExtras id={g.id} name={g.name} previews={details.screenshots} installed={false}/>{/if}
       </div>
+      <aside class="detail-links">
+        {#if !g.nonSteam && !g.original && !g.epic && !g.launcher}<button onclick={()=>api('app:openUrl','https://store.steampowered.com/app/'+g.id)}><Icon name="ext" size={15}/>Steam page</button>{/if}
+        {#if g.original && g.repository}<button onclick={()=>api('app:openUrl',g.repository)}><Icon name="ext" size={15}/>Repository</button>{/if}
+      </aside>
     </div>
-
+    {#if launchOpen || !g.installed || g.nonSteam || g.original || g.epic || g.launcher}
     <div class="tabs rise" use:magnet style="--i:5">
       <div class="ind" style="transform: translateX({ind.x}px); width:{ind.w}px"></div>
       {#each TABS as [id, label], i}<button bind:this={tabEls[i]} class:on={tab === id} onclick={() => (tab = id)}>{label}</button>{/each}
@@ -110,7 +96,7 @@
     {#key tab}
       <div in:fly={{ y: 16, duration: 500, easing: expoOut }}>
         {#if tab === 'overview'}
-          <GameExtras id={g.id} name={g.name} installed={g.installed} launchOptions={false}/>
+
           {#if g.original}
             <div class="prog">
               <div class="muted">Haze Original · {g.version ? 'Installed v' + g.version : 'Not installed'} · Latest v{g.latestVersion}</div>
@@ -173,6 +159,7 @@
         {/if}
       </div>
     {/key}
+    {/if}
   </div>
 {/if}
 
@@ -224,4 +211,15 @@
   .cap { width:clamp(110px,12vw,175px); border-radius:16px; }
   .info h1 { font-size:clamp(36px,4.5vw,68px); font-weight:800; letter-spacing:-.045em; }
   @media(max-width:700px) { .cap { display:none; } .page.body { margin-top:-160px; } }
+
+  .page.native-detail{padding-top:0;margin-top:0;max-width:none;background:#09090b}
+  .detail-columns{display:grid;grid-template-columns:minmax(0,65%) minmax(0,1fr);gap:32px;align-items:start;padding-top:0}
+  .detail-main{min-width:0}
+  .about-game{padding:20px 0;display:grid;gap:10px;line-height:1.55}
+  .about-game h2{font-size:18px}
+  .detail-links{display:flex;flex-wrap:wrap;gap:8px}
+  .detail-links button{height:36px;display:flex;align-items:center;gap:8px;padding:0 16px;border:0;border-radius:999px;background:#ffffff12;color:#ddd;font-size:13px;cursor:pointer}
+  .detail-links button:hover{background:#ffffff22}
+  .native-detail .tabs{margin-top:30px}
+  @media(max-width:760px){.detail-columns{grid-template-columns:1fr;gap:12px}}
 </style>
