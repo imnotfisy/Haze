@@ -98,3 +98,8 @@ Haze can install updates in place. Choose the stable or beta channel in Settings
 <sub>Haze is not affiliated with or endorsed by Valve. Steam and the Steam logo are trademarks of Valve Corporation.</sub><br/>
 <sub>Licensed under the [Haze Personal Use Licence](LICENSE). See [third party notices](THIRD_PARTY_NOTICES.md) for dependency terms.</sub>
 </div>
+
+
+## Companion project
+
+[Haze Capture](https://github.com/SillyCatty/Haze-Capture) is a separate local-first screen recorder and editor built in Rust and Tauri. It is currently an early development alpha.
