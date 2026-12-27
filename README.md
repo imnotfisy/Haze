@@ -102,4 +102,4 @@ Haze can install updates in place. Choose the stable or beta channel in Settings
 
 ## Companion project
 
-[Haze Capture](https://github.com/SillyCatty/Haze-Capture) is a separate local-first screen recorder and editor built in Rust and Tauri. It is currently an early development alpha.
+[Haze Studio](https://github.com/SillyCatty/Haze-Studio) is a separate local-first screen recorder and editor built in Rust and Tauri. It is currently an early development alpha.
