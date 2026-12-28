@@ -1,9 +1,9 @@
 {
-  "version": "27.1.0-beta.3",
-  "downloadUrl": "https://github.com/imnotfisy/Haze/releases/download/v27.1.0-beta.3/Haze.Setup.27.1.0-beta.3.exe",
-  "notes": "## Game pages\n\n- Redesigned game pages with a full artwork header, readable titles, and clearer play, favorite, collection and folder controls.\n- Added an overview with play statistics, game details and personal notes. Sections remain available for installed games.\n- Improved the layout on smaller windows and kept screenshot galleries accessible from the overview.\n\n## Setup and updates\n\n- Release builds now require the Haze Setup wrapper, preventing an unintended plain installer from being packaged.\n- Setup falls back to the native installer if its WebView cannot start. Automatic updates still run in update mode.\n- Fixed installer process monitoring when Windows reports a process error.",
+  "version": "27.1.0-beta.5",
+  "downloadUrl": "https://github.com/imnotfisy/Haze/releases/download/v27.1.0-beta.5/Haze.Setup.27.1.0-beta.5.exe",
+  "notes": "## Settings and navigation\n\n- Added a compact top-bar option and sticky, horizontally scrolling settings sections.\n- Added playtime and bounded Steam achievement summaries, Haze performance presets, local launcher management and optional launcher shortcuts.\n- Moved replay controls into Captures and added Home shelf, banner shading and chart palette preferences.\n- Restored the Activity dashboard as the first Settings section for new profiles, with a readable per-game playtime ranking.\n- Refined the Settings section strip with a moving selection pill, pointer-drag selection, keyboard navigation and automatic scrolling to the active section.\n- Replaced native dropdowns across Settings, captures, Store and Theme Studio with accessible Haze-styled menus, including keyboard selection and Escape/outside dismissal.\n- Fixed Settings launcher rows and backup grouping, the News transition artifact, and a tab-click issue caused by early pointer capture.\n- Added a local SteamID64 and API-key setup path when Haze Online cannot be reached. Steam verifies the credentials directly, so the local library can still be used. Haze Online profile and friend features remain unavailable until the service is back.\n- Connected game-card transitions now crossfade into the game page's wide hero artwork during the move, instead of swapping the cover after it lands. Reversing mid-transition keeps the currently dominant artwork.\n- Launcher shortcuts open installed applications on request. Windows system tuning, automatic capture and external uploads are not included.",
   "purpose": "installer",
-  "size": 39245312,
-  "sha256": "2ba1defd68d44592c0c5e5d62748fed82cd708fc6ae146389b7040fa46861e29",
-  "signature": "APzZ7RC/yN2LgcCkszjVaaQ57rxbDMEO7jPslboGypxp+mSodp1IoqdRgR594o2MI1dUkWnDCcEEpk0oI89vBA=="
+  "size": 39538688,
+  "sha256": "ff5d8da51600c89ae38cd721e8eaf7c27653a4dddb19a86184346646957fa603",
+  "signature": "2uMzdSWZvhmnvNqSe/dWcAeD2jxT320gUoEVKKhgC5gV11ube1in7v79fuC0fkPue4T6GTsIAIJzeTmg9h7hBg=="
 }
