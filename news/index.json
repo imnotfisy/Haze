@@ -1,6 +1,15 @@
 {
- "updated": "2027-01-01T09:37:40.919Z",
+ "updated": "2027-01-01T12:04:28Z",
  "posts": [
+  {
+   "id": "2027-01-01-haze-27-1-graphine-is-released",
+   "file": "2027-01-01-haze-27-1-graphine-is-released.md",
+   "title": "Haze 27.1 Graphine is released",
+   "date": "2027-01-01T12:04:28Z",
+   "tag": "Release",
+   "release": "v27.1.0",
+   "summary": "Haze 27.1.0 Graphine is out now for Windows, with a refreshed interface, improved game pages and a lighter background experience."
+  },
   {
    "id": "2027-01-01-haze-27-1-graphine-releases-today",
    "file": "2027-01-01-haze-27-1-graphine-releases-today.md",
