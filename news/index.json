@@ -1,6 +1,15 @@
 {
- "updated": "2027-01-01T12:04:28Z",
+ "updated": "2027-01-02T17:59:00Z",
  "posts": [
+  {
+   "id": "2027-01-02-bugfix-update",
+   "file": "2027-01-02-bugfix-update.md",
+   "title": "Bugfix Update",
+   "date": "2027-01-02T17:59:00Z",
+   "tag": "Release",
+   "release": "v27.1.1",
+   "summary": "Haze 27.1.1 Graphine fixes installer startup, improves Library list view and adds automatic updates for installed Haze Originals."
+  },
   {
    "id": "2027-01-01-haze-27-1-graphine-is-released",
    "file": "2027-01-01-haze-27-1-graphine-is-released.md",

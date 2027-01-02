@@ -1,15 +1,22 @@
 {
   "changelog": {
-    "version": "26.11.9",
-    "title": "SteamLite 26.11.9 - a Discord theme, and the GTA 6 theme ends 27 November",
-    "release": "v26.11.9",
+    "version": "27.1.1",
+    "title": "Haze 27.1.1 Graphine — Bugfix Update",
+    "release": "v27.1.1",
     "items": [
-      "The GTA 6 theme ends on 27 November 2026",
-      "A reworked Themes section and a Discord theme",
-      "Discord branding and a smoother switch"
+      "Improved installer startup and retry handling.",
+      "Redesigned Library list view and fixed scrolling in large collections.",
+      "Added automatic updates for installed Haze Originals.",
+      "Fixed News alignment and improved the Friends and Notifications closing animations."
     ]
   },
   "news": [
+    {
+      "title": "Bugfix Update",
+      "date": "January 2, 2027",
+      "release": "v27.1.1",
+      "content": "Haze 27.1.1 Graphine fixes installer startup, improves Library list view and adds automatic updates for installed Haze Originals. Check Settings → Updates, or download Haze.Setup.27.1.1.exe from GitHub if your current installer won’t open."
+    },
     {
       "title": "Haze 27.1 Graphine is released",
       "date": "January 1, 2027",

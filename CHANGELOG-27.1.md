@@ -1,3 +1,39 @@
+# Haze 27.1.1 Graphine — Bugfix Update
+
+2 January 2027 · Windows x64
+
+## Haze updates
+
+- Fixed a problem where Haze could close after downloading an update without opening Setup. Haze now waits for Windows to confirm that Setup has started.
+- Setup waits for the updater to exit before replacing files. If Windows blocks the launch, you can retry from Haze without downloading the installer again.
+- Haze checks the installer again before opening it. If the file has changed or disappeared, Haze asks you to download a fresh copy.
+
+## Haze Originals
+
+- Installed Originals now check their repository’s `version.json` at startup and every 15 minutes. Haze downloads and installs newer versions automatically. First installs still require your approval.
+- Updates wait until you finish playing. Haze checks the ZIP size and SHA-256, extracts it to a temporary folder and keeps the previous installation as a recovery copy.
+- Added **Auto-update Haze Originals** under **Settings → Updates**. Turn it off to update manually from the game page.
+- Added download progress and update status to the library and game pages. Updated the bundled release information for **CinderTether: Reforged** to v2.0.0.
+
+## Library
+
+- Redesigned list view with sortable headings, aligned columns, quick favorites, clearer selection and a menu on every row. Less important columns hide as the window gets narrower.
+- Fixed the banner shading the first rows and placeholder letters getting clipped when cover art is missing.
+- Fixed large and grouped libraries losing games at the end of the list. Games in multiple collections appear once in grouped view. A collection named **Uncategorized** now works correctly.
+- Large libraries render only the rows near the viewport to reduce work while scrolling.
+
+## Navigation and panels
+
+- Fixed News shifting sideways after opening with left navigation.
+- **Show account name** is now exclusive to the top bar. Choosing the left sidebar turns it off and disables the setting.
+- Friends and Notifications now slide and fade out smoothly when closed. Both respect reduced motion.
+- Returning from a Store game page restores the previous scroll position, sort order and featured offer.
+- Library backups now preserve the navigation layout, banner shading, notification position and activity chart colors.
+
+# Haze 27.1.0 Graphine
+
+1 January 2027 · [Full changelog since SteamLite 26.12.5](https://github.com/imnotfisy/Haze/releases/download/v27.1.0/CHANGELOG-27.1.0-FINAL.md)
+
 # Haze 27.1.0-beta.3
 
 ## Game pages

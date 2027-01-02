@@ -2,11 +2,11 @@
 
 <img src="docs/haze-banner.png" alt="Haze" width="100%"/>
 
-[![Download](https://img.shields.io/badge/Download-stable%2026.12.5-3ddc97?style=for-the-badge&logo=windows&logoColor=062a1b&labelColor=1A1D2A)](https://github.com/imnotfisy/Haze/releases/latest)
+[![Download](https://img.shields.io/badge/Download-stable%2027.1.1-3ddc97?style=for-the-badge&logo=windows&logoColor=062a1b&labelColor=1A1D2A)](https://github.com/imnotfisy/Haze/releases/latest)
 [![Website](https://img.shields.io/badge/Website-Haze-8D99AE?style=for-the-badge&labelColor=1A1D2A)](https://imnotfisy.github.io/Haze/)
 [![Discord](https://img.shields.io/badge/Discord-Community-5865F2?style=for-the-badge&logo=discord&logoColor=white&labelColor=1A1D2A)](https://discord.gg/kBzXWQevw5)
 
-![Stable](https://img.shields.io/badge/stable-26.12.5-3ddc97?style=flat-square&labelColor=1A1D2A)
+![Stable](https://img.shields.io/badge/stable-27.1.1-3ddc97?style=flat-square&labelColor=1A1D2A)
 ![Platform](https://img.shields.io/badge/Windows-10%20%7C%2011-8D99AE?style=flat-square&labelColor=1A1D2A)
 ![Licence](https://img.shields.io/badge/licence-Haze%20Personal%20Use-8D99AE?style=flat-square&labelColor=1A1D2A)
 
@@ -14,7 +14,7 @@
 
 Browse your library, launch games, track play time and manage downloads from a clean desktop app.
 
-[Download](#download) · [Features](#features) · [Screenshots](#screenshots) · [In development](#in-development) · [FAQ](#faq)
+[Download](#download) · [Features](#features) · [Screenshots](#screenshots) · [Changelog](CHANGELOG.md) · [FAQ](#faq)
 
 </div>
 
@@ -39,16 +39,13 @@ Browse your library, launch games, track play time and manage downloads from a c
 | **News and updates** | Read Haze and game news, view the roadmap, and install updates from within the app. |
 | **Customisation** | Choose a theme or install a module from the Gallery, GitHub or a file. See [Modules](MODULES.md). |
 
-## Latest release · 26.12.5
+## Latest release · 27.1.1 Graphine
 
-- A floating **Playing** pill opens the running game's page.
-- Christmas snow settles along the bottom edge of the window.
+**[Bugfix Update](https://github.com/imnotfisy/Haze/releases/tag/v27.1.1)** fixes installer startup, improves Library list view and adds automatic updates for installed Haze Originals.
 
-Earlier 26.12 updates added Epic integration, collection editing, a rebuilt Friends panel and a Downloads page. See the [changelog](CHANGELOG.md) for details.
+Open **Settings → Updates → Check now** to update. If Setup doesn’t open, exit Haze and run the [Windows installer](https://github.com/imnotfisy/Haze/releases/download/v27.1.1/Haze.Setup.27.1.1.exe) manually.
 
-## In development
-
-**Haze 27.1 is still in development and has not been released.** The new name and icon are planned for 27.1. Follow the [roadmap](roadmap.json) and [Haze website](https://imnotfisy.github.io/Haze/) for updates. The latest stable version is available on [Releases](https://github.com/imnotfisy/Haze/releases/latest).
+[Full changelog](CHANGELOG.md) · [Roadmap](roadmap.json)
 
 ## Screenshots
 
